@@ -34,6 +34,7 @@ You need Node.js 22+, Google Chrome on the backend computer, and an Agora Global
 ## Sync and try it
 
 1. Run `npm run example:pack`. The script prepares the glasses SDK and builds `seoul-guide.aix` with Rokid’s AIX CLI. To choose an output path, run `npm run example:pack -- /path/to/seoul-guide.aix`.
+   Keep `examples/agent/.aix/agent-id` for updates to the same app. When updating a previously installed build from a fresh checkout, copy its `agent_id` from `META-INF/aix/manifest.json` in the previous AIX into that file before packing.
 2. Open [Rokid AIUI Studio Global](https://aiui-global.rokid.com/). Upload the AIX to your agent and build the test version. Sign in to the Android Hi Rokid app with the same Global account and sync the agent to your paired glasses.
 3. Open Seoul Guide and activate **Let’s talk**. Allow microphone access and wait for the greeting. The label beside Namsan Tower shows when the guide is listening or speaking.
    Ask a question in English. Captions follow the conversation automatically. To review them, swipe until the `>` cursor points to **Captions**, then tap. Swipe to turn pages. Tap once anywhere in the reader to return to the latest words and follow new replies.

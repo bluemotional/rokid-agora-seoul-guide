@@ -1,7 +1,7 @@
 import './prepare-agent.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile, cp, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,10 @@ const app = fileURLToPath(new URL('../examples/agent/', import.meta.url));
 const output = path.resolve(process.argv[2] || 'seoul-guide.aix');
 const stage = await mkdtemp(path.join(tmpdir(), 'seoul-guide-'));
 try {
+  // Each build uses a fresh staging directory but shares the project's AIX identity.
+  const identityDirectory = path.join(app, '.aix');
+  await mkdir(identityDirectory, { recursive: true });
+  await symlink(identityDirectory, path.join(stage, '.aix'), 'junction');
   for (const name of [
     'app.js',
     'app.json',
