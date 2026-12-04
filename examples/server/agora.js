@@ -1,8 +1,9 @@
-import { AgoraClient, Area } from 'agora-agents';
+import { AgentPresets, AgoraClient, Area } from 'agora-agents';
 import agoraToken from 'agora-token';
 import { isAgoraUid } from '../../src/agora.js';
 import { historySnapshot } from '../../src/transcripts.js';
 import { errorInfo, redactDiagnostics } from './logging.js';
+import { seoulGuideGreeting, seoulGuideInstructions } from './seoul-guide-prompt.js';
 
 const { ConvoAITokenBuilder } = agoraToken;
 
@@ -11,13 +12,14 @@ export function createAgoraAgentFactory({
   appId,
   certificate,
   pipelineId,
+  seoulGuide = false,
   area = 'AP',
   enableRtm = false,
   enableInterruption,
   asrLanguage,
   log = () => {},
 }) {
-  if (!pipelineId || !['AP', 'CN', 'US', 'EU'].includes(area))
+  if ((!seoulGuide && !pipelineId) || !['AP', 'CN', 'US', 'EU'].includes(area))
     throw new TypeError('Set AGORA_PIPELINE_ID and a valid AGORA_AREA.');
   if (enableInterruption !== undefined && typeof enableInterruption !== 'boolean')
     throw new TypeError('enableInterruption must be a boolean.');
@@ -133,7 +135,15 @@ export function createAgoraAgentFactory({
               {
                 appid: appId,
                 name: `aiui-${sessionId}`,
-                pipeline_id: pipelineId,
+                ...(seoulGuide
+                  ? {
+                      preset: [
+                        AgentPresets.asr.deepgramNova3,
+                        AgentPresets.llm.openaiGpt4oMini,
+                        AgentPresets.tts.minimaxSpeech26Turbo,
+                      ].join(','),
+                    }
+                  : { pipeline_id: pipelineId }),
                 properties: {
                   channel,
                   token: rtcToken,
@@ -152,8 +162,35 @@ export function createAgoraAgentFactory({
                       }
                     : {}),
                   ...(enableRtm ? { parameters: { data_channel: 'rtm' } } : {}),
-                  ...(tools.length ? { llm: { tools } } : {}),
-                  ...(asrLanguage ? { asr: { language: asrLanguage } } : {}),
+                  ...(seoulGuide
+                    ? {
+                        asr: {
+                          vendor: 'deepgram',
+                          language: 'en-US',
+                          params: { language: 'en-US' },
+                        },
+                        llm: {
+                          system_messages: [
+                            {
+                              role: 'system',
+                              content: seoulGuideInstructions,
+                            },
+                          ],
+                          max_history: 15,
+                          greeting_message: seoulGuideGreeting,
+                          input_modalities: ['text', 'image'],
+                          style: 'openai',
+                          ...(tools.length ? { tools } : {}),
+                        },
+                        tts: {
+                          vendor: 'minimax',
+                          params: { voice_setting: { voice_id: 'English_captivating_female1' } },
+                        },
+                      }
+                    : {
+                        ...(tools.length ? { llm: { tools } } : {}),
+                        ...(asrLanguage ? { asr: { language: asrLanguage } } : {}),
+                      }),
                   idle_timeout: 60,
                 },
               },

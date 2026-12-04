@@ -1,133 +1,46 @@
-# AIUI Voice Agent Customer Package
+# Rokid × Agora Seoul Guide
 
-This repository contains the customer delivery for an AIUI voice agent:
+Talk to an English-speaking Seoul guide through Rokid glasses. Follow a detail that catches your eye, ask a practical question, or have the guide speak to someone in Korean. Share a photo when you want to ask about something in front of you. The glasses use Rokid’s native WHIP session for audio. The backend sends photos and receives live captions through Agora Signaling.
 
-- `examples/agent/` — the AIUI Agent uploaded to AIUI Studio.
-- `examples/server/` — the Node.js backend. It keeps Agora credentials on the server and creates short-lived session tokens.
-- `src/` — the Agora AIUI client SDK used by the Agent.
+To build the guide with a coding agent, give it the [developer init prompt](docs/init-prompt.md).
 
-Only `examples/agent/` is uploaded to AIUI Studio. Run `examples/server/` on a computer that the glasses can reach on the same LAN.
+To customize what the wearer hears, edit the greeting and role in [seoul-guide-prompt.js](examples/server/seoul-guide-prompt.js). Restart the backend and start a new call to hear the change.
 
-## 1. Prerequisites
+## Start the backend
 
-Install or obtain:
+You need Node.js 22+, Google Chrome on the backend computer, and an Agora Global project with Conversational AI, Signaling and duplex WHIP enabled. The glasses must be able to reach the backend.
 
-- Node.js 22 or later and Git.
-- An Ink host with WHIP/WebRTC, microphone, and Worker support. Desktop testing uses `ink-open`.
-- An Agora or Shengwang project with App ID + App Certificate, Conversational AI, Signaling (RTM), and duplex WHIP enabled.
-- A **published** voice pipeline from AI Studio. A draft pipeline is not usable.
+1. Install dependencies and create local configuration files.
 
-The App Certificate and any model/vendor keys stay in the backend `.env` file. Never put them in `examples/agent/` or AIUI Studio.
+   ```sh
+   npm ci
+   cp examples/server/.env.example examples/server/.env
+   cp examples/agent/configuration.js examples/agent/configuration.local.js
+   ```
 
-## 2. Get the code and install dependencies
+2. Select the project with the [Agora Skills and CLI](https://github.com/AgoraIO/skills).
 
-```sh
-git clone https://github.com/qiuyanli1990/rokid-agora
-cd rokid-agora
-npm ci
-npm run example:prepare
-```
+   ```sh
+   agora login --region global
+   agora project list
+   agora project use <project-name>
+   agora project doctor
+   ```
 
-Run `npm run example:prepare` again after changing files under `src/`.
+3. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in `examples/server/.env`. Generate a demo token with `openssl rand -hex 24` and set `BACKEND_API_TOKEN` to it. The `seoul-guide` profile selects the speech and vision-capable models in [agora.js](examples/server/agora.js). It works without an AI Studio pipeline ID. Set `CAPTION_CHROME_PATH` if Chrome is installed in a custom location.
+4. In `examples/agent/configuration.local.js`, set `backendURL` to the backend’s reachable address, including port `8787`. Put the same demo token after `Bearer ` in `authorization()`. Keep the App Certificate on the backend. Treat a configured AIX as private because it contains the demo token.
+5. Run `npm run example:server` and leave it running.
 
-## 3. Configure and start the LAN backend
+## Sync and try it
 
-Create the private server configuration:
+1. Run `npm run example:pack`. The script prepares the glasses SDK and builds `seoul-guide.aix` with Rokid’s AIX CLI. To choose an output path, run `npm run example:pack -- /path/to/seoul-guide.aix`.
+2. Open [Rokid AIUI Studio Global](https://aiui-global.rokid.com/). Upload the AIX to your agent and build the test version. Sign in to the Android Hi Rokid app with the same Global account and sync the agent to your paired glasses.
+3. Open Seoul Guide and activate **Let’s talk**. Allow microphone access and wait for the greeting. The label beside Namsan Tower shows when the guide is listening or speaking.
+   Ask a question in English. Captions follow the conversation automatically. To review them, swipe until the `>` cursor points to **Captions**, then tap. Swipe to turn pages. Tap once anywhere in the reader to return to the latest words and follow new replies.
+4. During the call, face a sign or menu. With the cursor on **Take photo**, tap the temple touchpad once. Keep the subject in view while the glasses show **Taking photo…**. Allow camera access if prompted.
+5. When **Photo received. Ask your question.** appears, ask about the subject. If **Photo is too dark. Try again.** appears, face a well-lit subject and tap again.
+6. Double-tap the temple touchpad to exit Seoul Guide. To finish the call and keep reading its captions, swipe to **End** and tap once.
 
-```sh
-cp examples/server/.env.example examples/server/.env
-```
+The glasses template uses Rokid's native camera context. To run the earlier Web ImageCapture flow, select `cameraCapture: 'image-capture'` in the local glasses configuration and rebuild. To compare that flow before and during audio, also set `photoFirstTrial: true` before rebuilding.
 
-Edit `examples/server/.env`:
-
-```dotenv
-AGORA_APP_ID=<project-app-id>
-AGORA_APP_CERTIFICATE=<project-primary-certificate>
-AGORA_PIPELINE_ID=<published-ai-studio-pipeline-id>
-AGORA_AREA=AP
-AGORA_AGENTS_API_BASE_URL=https://api.agora.io
-AGORA_WHIP_BASE_URL=https://ap-webrtc-whip.ap.sd-rtn.com
-BACKEND_API_TOKEN=<random-token-at-least-24-characters>
-ALLOWED_ORIGINS=
-HOST=0.0.0.0
-PORT=8787
-```
-
-Generate a token with:
-
-```sh
-node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"
-```
-
-Start the backend and leave this terminal open:
-
-```sh
-npm run example:server
-```
-
-The server listens on TCP port `8787`. Allow this port through the computer firewall. The glasses/Ink host and this computer must be on the same LAN. Use the computer's LAN IPv4 address, for example `192.168.1.20`.
-
-## 4. Set the LAN server URL in the AIUI Agent
-
-Edit `examples/agent/configuration.js`:
-
-```js
-export default {
-  provider: 'agora',
-  backendURL: 'http://192.168.1.20:8787',
-  localTools: false,
-  microphoneMode: 'full-duplex',
-  async authorization() {
-    return 'Bearer <the-same-BACKEND_API_TOKEN-as-the-server>';
-  },
-};
-```
-
-Replace the IP address and token.  `backendURL` may use private HTTP only for LAN development; use HTTPS for a deployed backend.
-
-## 5. Test locally before uploading
-
-Start the backend from step 3, then open a second terminal:
-
-```sh
-ink-open examples/agent --networking-transport native --permission-checks
-```
-
-Allow microphone access, tap **Let's talk**, ask a question, confirm that the agent answers, then tap **End**. If the backend log shows `ORIGIN_DENIED` during web preview, add the exact Origin shown in the log to `ALLOWED_ORIGINS`, separated by commas, and restart the server.
-
-## 6. Import the Agent into AIUI Studio
-
-1. Open AIUI Studio: <https://aiui-global.rokid.com/> 
-2. upload examples/agent from  **Local import** 
-3. Open the imported project in the **Code** tab and verify `configuration.js` contains the reachable LAN URL and the matching backend token.
-4. Use **Preview** to check the page. Preview only proves the UI can load; the backend computer must be reachable from the preview runtime.
-
-
-## 7. Package and update the glasses
-
-1. In AIUI Studio open **Build & Review** (or **Build & Submit for Review**).
-2. Select **Package AIX** and wait for **Upload successful**.
-3. Save the agent information. A new package/version must be generated after every code change.
-4. Open the Rokid AI app and connect the glasses.
-5. Go to **Settings → Developer Options → AIUI → Update glasses resource**.
-6. Wait for **Agent resource package downloaded successfully**.
-7. Invoke the agent by voice and run the full call flow on the glasses.
-
-When code or `configuration.js` changes, push the new commit, refresh/re-import the Agent in AIUI Studio, package AIX again, save, and repeat the glasses resource update. Updating the GitHub repository alone does not update a device.
-
-## 8. Release checklist
-
-- The backend runs on an HTTPS, reachable host for production devices.
-- `.env` is local only and is not committed.
-- The App Certificate and vendor/model keys exist only on the backend.
-- `backendURL` resolves from the target device, and the server firewall allows the port.
-- The published pipeline, App ID, certificate, provider, area, and WHIP endpoint belong to the same cloud project.
-- The current package passes a real-device smoke test before submission.
-
-Run the SDK checks before handing over a release:
-
-```sh
-npm run check
-```
-
-For API and troubleshooting details, see [`docs/getting-started.md`](docs/getting-started.md), [`docs/backend.md`](docs/backend.md), and [`docs/troubleshooting.md`](docs/troubleshooting.md).
+Run `npm run check` to validate the source. The glasses app is based on [Lily’s Rokid integration](https://github.com/qiuyanli1990/rokid-agora) and uses the [Rokid AIUI skill](https://github.com/yodaos-project/AIUI/tree/main/skills/aiui-dev).

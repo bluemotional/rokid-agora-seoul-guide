@@ -51,6 +51,7 @@ export interface VoiceLease {
 
 export interface VoiceReservation {
   id: string;
+  captionMode?: 'relay' | 'unavailable';
   whip: AgoraConnection;
   lease?: VoiceLease;
   rtm?: AgoraRtmConnection;
@@ -184,6 +185,7 @@ export interface VoiceBackend {
   createSession(options: {
     signal: AbortSignal;
     tools?: VoiceToolDefinition[];
+    captionMode?: 'relay';
   }): Promise<VoiceReservation>;
   startAgent(options: { sessionId: string; signal: AbortSignal }): Promise<unknown>;
   /** Idempotent; must reconcile delayed starts as well as already running agents. */
@@ -197,6 +199,19 @@ export interface VoiceBackend {
     sessionId: string;
     signal: AbortSignal;
   }): Promise<readonly VoiceTranscript[]>;
+  /** Wait for the next cumulative caption snapshot or a bounded heartbeat. */
+  getCaptions?(options: { sessionId: string; after: number; signal: AbortSignal }): Promise<{
+    revision: number;
+    status: 'connecting' | 'connected' | 'disconnected' | 'failed';
+    messages: readonly VoiceTranscript[];
+  }>;
+  /** Add an encoded JPEG, PNG or WebP photo to the active conversation. */
+  sendPhoto?(options: {
+    sessionId: string;
+    image: string;
+    capturePhase?: 'before-call' | 'during-call' | 'ink-camera';
+    signal: AbortSignal;
+  }): Promise<{ received: true }>;
   /** Wait for one call or a bounded heartbeat. Only needed when local tools are registered. */
   nextToolCall?(options: {
     sessionId: string;

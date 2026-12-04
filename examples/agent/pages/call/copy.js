@@ -1,5 +1,5 @@
 const ENGLISH = {
-  name: 'Voice',
+  name: 'Seoul Guide - Agora',
   cloud: 'Agora Cloud',
   phases: {
     idle: { title: 'Ready', hint: 'What’s on your mind?' },

@@ -1,1 +1,1 @@
-export { default } from '@yodaos-pkg/agora-aiui-sdk/worker';
+export { default } from '../lib/agora-aiui/worker.js';

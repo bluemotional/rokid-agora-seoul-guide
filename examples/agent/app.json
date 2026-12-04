@@ -1,5 +1,5 @@
 {
   "pages": ["pages/call/index"],
-  "permissions": ["RECORD_AUDIO"],
+  "permissions": ["RECORD_AUDIO", "CAMERA", "INTERNET"],
   "lifetime": "scene"
 }

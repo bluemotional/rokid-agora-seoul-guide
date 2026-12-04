@@ -4,9 +4,27 @@ import { agoraEndpoint, isAgoraUid } from '../../src/agora.js';
 import { createWhipToken } from './token.js';
 import { toolDefinitions } from '../../src/tool-schema.js';
 import { createToolRelay, publicToolsURL } from './tools.js';
+import { createLiveCaptions } from './live-captions.js';
 import { ServiceError } from './errors.js';
 import { errorInfo } from './logging.js';
 export { ServiceError } from './errors.js';
+
+function photoMimeType(bytes) {
+  if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
+  if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+    return 'image/png';
+  if (
+    bytes.length >= 20 &&
+    bytes.toString('latin1', 0, 4) === 'RIFF' &&
+    bytes.readUInt32LE(4) === bytes.length - 8 &&
+    bytes.toString('latin1', 8, 12) === 'WEBP' &&
+    ['VP8 ', 'VP8L', 'VP8X'].includes(bytes.toString('latin1', 12, 16))
+  ) {
+    const chunkSize = bytes.readUInt32LE(16);
+    if (chunkSize > 0 && chunkSize + (chunkSize % 2) <= bytes.length - 20) return 'image/webp';
+  }
+  return null;
+}
 
 /** Allocate distinct string accounts for the client and the cloud agent. */
 export function participantUids(id = randomUUID()) {
@@ -24,6 +42,7 @@ export function createSessionService({
   certificate,
   baseURL,
   createAgent,
+  captionBrowser,
   toolsPublicURL,
   leaseMs = 90_000,
   maxDurationMs = 30 * 60_000,
@@ -102,6 +121,9 @@ export function createSessionService({
     record.tools?.close();
     if (record.stopped) return Promise.resolve();
     if (record.stopPromise) return record.stopPromise;
+    const captionsClosed = record.captions?.close().catch(() => {
+      log('captions.close_failed', { sessionId: record.id });
+    });
     record.stopPromise = Promise.resolve()
       .then(async () => {
         // A delayed start must finish before stopping its returned cloud resource.
@@ -121,15 +143,18 @@ export function createSessionService({
         log('session.stop_failed', { sessionId: record.id, ...errorInfo(error) });
         throw error;
       })
-      .finally(() => {
+      .finally(async () => {
+        await captionsClosed;
         record.stopPromise = null;
       });
     return record.stopPromise;
   }
 
   return {
-    createSession(owner, { tools = [] } = {}) {
+    createSession(owner, { tools = [], captionMode } = {}) {
       if (closing) throw new ServiceError(503, 'SERVER_STOPPING');
+      if (captionMode !== undefined && captionMode !== 'relay')
+        throw new ServiceError(400, 'INVALID_SESSION_OPTIONS');
       let definitions;
       try {
         definitions = toolDefinitions(tools);
@@ -161,7 +186,24 @@ export function createSessionService({
           definitions,
           url: `${toolsRoot}/voice/sessions/${id}/tools/invoke`,
         });
+      const rtm = {
+        appId,
+        channel: record.channel,
+        userId: record.uid,
+        agentUserId: record.botUid,
+        ...rtmToken(record),
+      };
+      const whip = { baseURL, channel: record.channel, uid, ...token(record) };
       records.set(id, record);
+      if (captionMode === 'relay' && captionBrowser) {
+        record.captions = createLiveCaptions(
+          captionBrowser,
+          { ...rtm, token: () => rtmToken(lookup(id, owner)).token },
+          (status) => log('captions.state', { sessionId: id, status }),
+          (trial, source, sent) =>
+            log('photo.luminance', { sessionId: id, ...trial, source, sent }),
+        );
+      }
       log('session.created', {
         sessionId: id,
         channel: record.channel,
@@ -172,14 +214,9 @@ export function createSessionService({
       return {
         id,
         ...(record.tools ? { tools: true } : {}),
-        whip: { baseURL, channel: record.channel, uid, ...token(record) },
-        rtm: {
-          appId,
-          channel: record.channel,
-          userId: record.uid,
-          agentUserId: record.botUid,
-          ...rtmToken(record),
-        },
+        ...(captionMode ? { captionMode: record.captions ? 'relay' : 'unavailable' } : {}),
+        whip,
+        rtm,
         lease: lease(record),
       };
     },
@@ -189,6 +226,8 @@ export function createSessionService({
       if (!record.startPromise) {
         // Assign before invoking external code to make concurrent starts idempotent.
         record.startPromise = Promise.resolve().then(async () => {
+          // Give the subscriber a chance to receive the opening words without blocking voice.
+          if (record.captions) await record.captions.waitForGreeting();
           if (record.closing || record.expiresAt <= now())
             throw new ServiceError(410, 'SESSION_ENDED');
           log('session.starting', { sessionId: id, channel: record.channel });
@@ -201,6 +240,7 @@ export function createSessionService({
             tools: record.tools?.cloudTools,
           });
           await record.agent.start();
+          record.started = true;
           log('session.started', { sessionId: id, channel: record.channel });
         });
       }
@@ -266,6 +306,51 @@ export function createSessionService({
         if (error instanceof ServiceError) throw error;
         throw new ServiceError(502, 'TRANSCRIPTS_UNAVAILABLE');
       }
+    },
+
+    async sendPhoto(id, owner, image, photoTrial) {
+      const record = lookup(id, owner);
+      if (
+        photoTrial !== undefined &&
+        !['1.0.9/before-call', '1.0.9/during-call', '1.0.10/ink-camera'].includes(photoTrial)
+      )
+        throw new ServiceError(400, 'INVALID_PHOTO_TRIAL');
+      if (!record.captions) throw new ServiceError(404, 'PHOTOS_UNAVAILABLE');
+      if (!record.started) throw new ServiceError(409, 'AGENT_NOT_STARTED');
+      if (record.photoPending) throw new ServiceError(409, 'PHOTO_BUSY');
+      if (
+        typeof image !== 'string' ||
+        !image ||
+        image.length % 4 !== 0 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(image)
+      )
+        throw new ServiceError(400, 'INVALID_PHOTO');
+      const buf = Buffer.from(image, 'base64');
+      if (buf.length > 8 * 1024 * 1024) throw new ServiceError(413, 'BODY_TOO_LARGE');
+      const type = photoMimeType(buf);
+      if (!type) throw new ServiceError(400, 'INVALID_PHOTO');
+      const trial = photoTrial === undefined ? null : { photoTrial, photoId: randomUUID() };
+      record.photoPending = true;
+      try {
+        await record.captions.sendPhoto(image, type, trial);
+        lookup(id, owner);
+        log('photo.received', { sessionId: id, bytes: buf.length, ...trial });
+        return { received: true };
+      } finally {
+        record.photoPending = false;
+      }
+    },
+
+    async getLiveCaptions(id, owner, after, signal) {
+      const record = lookup(id, owner);
+      if (!record.captions) throw new ServiceError(404, 'CAPTIONS_UNAVAILABLE');
+      if (!Number.isSafeInteger(after) || after < 0)
+        throw new ServiceError(400, 'INVALID_CAPTION_REVISION');
+      // Return silent polls before the glasses' roughly five-second request timeout.
+      const timeout = Math.min(3000, record.expiresAt - now(), record.deadline - now());
+      const result = await record.captions.read(after, signal, timeout);
+      lookup(id, owner);
+      return result;
     },
 
     renewSession(id, owner) {

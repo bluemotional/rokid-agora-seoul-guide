@@ -5,7 +5,7 @@
 [![检查](https://github.com/yodaos-project/agora-aiui-sdk/actions/workflows/check.yml/badge.svg)](https://github.com/yodaos-project/agora-aiui-sdk/actions/workflows/check.yml)
 [![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[English](README.md) · 简体中文
+Seoul Guide 的配置、字幕、拍照和同步步骤见 [recipe 指南](README.md)。以下内容说明上游 SDK 及其 pipeline 示例。
 
 [开始使用](docs/zh/getting-started.md) · [体验示例](examples/agent) · [API 参考](docs/zh/api.md)
 
@@ -69,7 +69,7 @@ SDK 还提供 AI 回复文字、音频电平、连接状态和音量控制，方
 音频使用 Ink 的 WHIP 和 WebRTC 能力；实时文字使用官方 Agora RTM SDK，
 由示例的 Worker 加载。项目提供 JavaScript 模块和 TypeScript 类型声明。
 
-## 跑通第一次对话
+## 运行上游 SDK 的 pipeline 示例
 
 按照[入门指南](docs/zh/getting-started.md)，从注册账号开始运行示例；
 已有 AIUI Agent 的开发者可以直接看[接入指南](docs/zh/integration.md)。

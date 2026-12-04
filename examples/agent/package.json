@@ -1,8 +1,5 @@
 {
-  "name": "agora-aiui-voice-example",
+  "name": "seoul-guide",
   "private": true,
-  "type": "module",
-  "dependencies": {
-    "@yodaos-pkg/agora-aiui-sdk": "file:../.."
-  }
+  "type": "module"
 }

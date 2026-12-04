@@ -1,6 +1,7 @@
 // Optional runtime check: INK_WEB_DIST=/absolute/path/to/ink-web/dist npm run test:ink
 // Uses an isolated headless browser and a virtual microphone. No Agora/cloud requests are sent.
 import { spawn } from 'node:child_process';
+import { checkActionLabels, checkCallExit, localCallTransport } from './ink-action-labels.js';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -21,16 +22,12 @@ const binary =
 if (!ink || !existsSync(path.join(ink, 'index.js')))
   throw new Error('Set INK_WEB_DIST to a built Ink Web SDK containing WHIP support.');
 if (!binary) throw new Error('Set CHROME_BIN to Chrome/Chromium.');
-if (
-  !existsSync(
-    path.join(root, 'examples/agent/node_modules/@yodaos-pkg/agora-aiui-sdk/src/rtm-vendor.js'),
-  )
-)
+if (!existsSync(path.join(root, 'examples/agent/lib/agora-aiui/rtm-vendor.js')))
   throw new Error('Run npm run example:prepare before the Ink runtime check.');
 const files = {};
 async function collect(directory, prefix = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (prefix === 'lib/' && entry.name === 'sdk') continue;
+    if (['node_modules', '.aix', 'configuration.local.js'].includes(entry.name)) continue;
     const key = `${prefix}${entry.name}`;
     if (entry.isDirectory()) await collect(path.join(directory, entry.name), `${key}/`);
     else files[key] = await readFile(path.join(directory, entry.name), 'utf8');
@@ -38,7 +35,7 @@ async function collect(directory, prefix = '') {
 }
 await collect(path.join(root, 'examples/agent'));
 const probe = `
-import { createAgoraVoiceSession } from '@yodaos-pkg/agora-aiui-sdk/voice';
+import { createAgoraVoiceSession } from '../../lib/agora-aiui/voice.js';
 export default {
   onLoad() { this.postMessage({ ready: true }); },
   async run() {
@@ -83,7 +80,8 @@ const views = [];
 for (const [id,width,height,themeName] of [['color',448,170,'yodaos-sprite-color'],['green',448,170,'yodaos-sprite-greenonly'],['large',480,352,'yodaos-sprite-color']]) {
   const view = await createInkView({ canvas: document.getElementById(id), width, height, themeName,
     scriptExecution: { timeoutMs: 10000 } });
-  view.startRendering(); view.openBundle({appId:'sdk-example-'+id,files}); views.push(view);
+  const bundle = id === 'green' ? {...files, 'lib/agora-aiui/voice.js': ${JSON.stringify(localCallTransport)}} : files;
+  view.startRendering(); view.openBundle({appId:'sdk-example-'+id,files:bundle}); views.push(view);
 }
 const probe = await createInkView({canvas:document.getElementById('probe'),width:200,height:100,permissionChecks:true,permissionRequests:true,
  hostCapabilities:{permissions:{request:({permissions})=>permissions.map(name=>({name,granted:true}))}},
@@ -91,6 +89,8 @@ const probe = await createInkView({canvas:document.getElementById('probe'),width
 });
 probe.startRendering(); probe.openBundle({appId:'sdk-runtime-probe',files,initialPage:'pages/probe/index',hostOptions:{initialTarget:'_blank',initialFocus:'focus'}});
 window.views=[...views,probe];
+window.checkActionLabels=()=> (${checkActionLabels.toString()})(views[1],document.getElementById('green'));
+window.checkCallExit=()=> (${checkCallExit.toString()})(views[1]);
 window.runProbe=()=>{probe.dispatchPointer('pointerdown',50,50,1);probe.dispatchPointer('pointerup',50,50,1);};
 } catch(error) { window.testResult={passed:false,error:String(error),stack:error.stack}; }
 </script></html>`;
@@ -236,6 +236,19 @@ try {
     await writeFile(process.env.INK_TEST_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
   }
   if (!result?.passed || exceptions.length) process.exitCode = 1;
+  if (result?.passed) {
+    const controls = await call('Runtime.evaluate', {
+      expression:
+        '(async () => ({labels: await window.checkActionLabels(), exit: await window.checkCallExit()}))()',
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (controls.exceptionDetails)
+      throw new Error(
+        controls.exceptionDetails.exception?.description || controls.exceptionDetails.text,
+      );
+    console.log('Green-only call controls', controls.result.value);
+  }
 } finally {
   socket?.close();
   chrome.kill('SIGTERM');

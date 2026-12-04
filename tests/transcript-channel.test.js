@@ -274,6 +274,6 @@ test('the Page uses the voice SDK without an optional transcript Worker', async 
   const page = await readFile(new URL('pages/call/index.ink', root), 'utf8');
   const manifest = JSON.parse(await readFile(new URL('app.json', root), 'utf8'));
   assert(!/rtm-vendor|AgoraRTM|createAgoraRtmTranscripts/.test(page));
-  assert.match(page, /@yodaos-pkg\/agora-aiui-sdk\/voice/);
+  assert.match(page, /from '\.\.\/\.\.\/lib\/agora-aiui\/voice\.js'/);
   assert.equal(manifest.agentWorkers, undefined);
 });

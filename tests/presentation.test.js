@@ -76,6 +76,17 @@ test('one-line ASR replaces cumulative partials, follows the latest turn, and ex
   );
 });
 
+test('guide captions follow the current question and disappear on an interruption', () => {
+  const user = { role: 'user', id: 'user:1', text: 'Which platform?' };
+  const guide = { role: 'assistant', id: 'assistant:1', text: 'Take the stairs on the left.' };
+  assert.equal(readConversation([user, guide]).guideLine, guide.text);
+  assert.equal(
+    readConversation([user, guide, { ...user, id: 'user:2', text: 'Wait.' }]).guideLine,
+    '',
+  );
+  assert.equal(readConversation([user, { ...guide, interrupted: true }]).guideLine, '');
+});
+
 test('mute states do not hide incoming speech or suggest muted audio is audible', () => {
   assert.equal(presentCall({ ...running, microphoneMuted: true }).phase, 'muted');
   assert.equal(presentCall({ ...running, microphoneMuted: true }, true).phase, 'speaking');

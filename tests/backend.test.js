@@ -8,6 +8,10 @@ import accessToken from 'agora-token/src/AccessToken2.js';
 import { createSessionService, participantUids } from '../examples/server/sessions.js';
 import { createVoiceHandler, bearerAuthorizer } from '../examples/server/http.js';
 import { createAgoraAgentFactory } from '../examples/server/agora.js';
+import {
+  seoulGuideGreeting,
+  seoulGuideInstructions,
+} from '../examples/server/seoul-guide-prompt.js';
 import { createWhipToken } from '../examples/server/token.js';
 import { createHttpVoiceBackend, createAgoraVoiceSession } from '../src/index.js';
 import { deferred, fakeRuntime, tick } from './helpers.js';
@@ -229,6 +233,306 @@ test('business API requires authentication, checks CORS and rejects untyped payl
     (await fetch(route, { method: 'OPTIONS', headers: { Origin: headers.Origin } })).status,
     204,
   );
+});
+
+test('live captions deliver partial and final text with isolated revisions and no history polling', async (t) => {
+  let callbacks;
+  let connection;
+  let closed = 0;
+  const { store } = service({
+    captionBrowser: {
+      subscribe(account, observer) {
+        connection = account;
+        callbacks = observer;
+        return { ready: Promise.resolve(), close: () => closed++ };
+      },
+    },
+  });
+  t.after(() => store.close());
+  const base = await listen(
+    t,
+    createVoiceHandler({ service: store, authorize: bearerAuthorizer(demoToken) }),
+  );
+  const headers = { Authorization: `Bearer ${demoToken}`, 'Content-Type': 'application/json' };
+  const response = await fetch(base + '/voice/sessions', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ captionMode: 'relay' }),
+  });
+  assert.equal(response.status, 201);
+  const session = await response.json();
+  assert.equal(session.captionMode, 'relay');
+  assert.equal(connection.userId, session.rtm.userId);
+  assert.equal(connection.channel, session.rtm.channel);
+  assert.ok(connection.token());
+  const route = `${base}/voice/sessions/${session.id}/captions`;
+  const request = (after) => fetch(route + '?after=' + after, { method: 'POST', headers });
+  for (const after of ['-1', '1.5', 'wrong', '9999999999999999', '0&after=1'])
+    assert.equal((await request(after)).status, 400);
+  assert.equal((await fetch(route + '?after=0', { method: 'POST' })).status, 401);
+  await assert.rejects(store.getLiveCaptions(session.id, 'other', 0), { status: 404 });
+  const state = store.getLiveCaptions(session.id, 'demo-user', 0);
+  callbacks.onState({ status: 'connected' });
+  assert.deepEqual(await state, { revision: 1, status: 'connected', messages: [] });
+  const update = request(1);
+  const entry = { id: 'user:0', role: 'user', text: 'Live', status: 'in-progress' };
+  callbacks.onUpdate([entry]);
+  const partial = await (await update).json();
+  assert.equal(partial.revision, 2);
+  assert.deepEqual(partial.messages, [{ ...entry, interrupted: false }]);
+  const next = store.getLiveCaptions(session.id, 'demo-user', partial.revision);
+  callbacks.onUpdate([{ ...entry, text: 'Live music', status: 'final' }]);
+  assert.equal((await next).messages[0].text, 'Live music');
+  assert.equal((await (await request(0)).json()).revision, 3);
+  const pending = assert.rejects(store.getLiveCaptions(session.id, 'demo-user', 3), {
+    status: 410,
+  });
+  await store.stopSession(session.id, 'demo-user');
+  await pending;
+  assert.equal(closed, 1);
+  assert.throws(() => connection.token(), { status: 410 });
+});
+
+test('photo HTTP routes bind an active relay to its owner and acknowledge one image at a time', async (t) => {
+  const sent = deferred();
+  const ack = deferred();
+  const { store } = service({
+    captionBrowser: {
+      subscribe(account, observer) {
+        observer.onState('connected');
+        return {
+          ready: Promise.resolve(),
+          close: async () => {},
+          async sendPhoto(image, type) {
+            sent.resolve({ image, type });
+            return ack.promise;
+          },
+        };
+      },
+    },
+  });
+  t.after(() => store.close());
+  const base = await listen(
+    t,
+    createVoiceHandler({ service: store, authorize: bearerAuthorizer(demoToken) }),
+  );
+  const { id } = store.createSession('demo-user', { captionMode: 'relay' });
+  const route = `${base}/voice/sessions/${id}/photo`;
+  const headers = { Authorization: `Bearer ${demoToken}`, 'Content-Type': 'application/json' };
+  const photo = Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(65536)]).toString(
+    'base64',
+  );
+  const post = (image, h = headers) =>
+    fetch(route, { method: 'POST', headers: h, body: JSON.stringify({ image }) });
+  assert.equal((await post(photo, { 'Content-Type': 'application/json' })).status, 401);
+  assert.equal((await post(photo)).status, 409);
+  await store.startAgent(id, 'demo-user');
+  await assert.rejects(store.sendPhoto(id, 'other', photo), { status: 404 });
+  assert.equal((await post('bm90IGFuIGltYWdl')).status, 400);
+  assert.equal((await post(photo + '+')).status, 400);
+  assert.equal((await post(photo, { ...headers, 'Content-Type': 'image/jpeg' })).status, 415);
+  const uploading = post(photo);
+  assert.deepEqual(await sent.promise, { image: photo, type: 'image/jpeg' });
+  assert.equal((await post(photo)).status, 409);
+  ack.resolve('received');
+  const response = await uploading;
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { received: true });
+  const legacy = store.createSession('demo-user');
+  await assert.rejects(store.sendPhoto(legacy.id, 'demo-user', photo), { status: 404 });
+  await store.stopSession(id, 'demo-user');
+  assert.equal((await post(photo)).status, 410);
+});
+
+test('photo trial labels opt in to per-image measurements without changing the acknowledgement', async (t) => {
+  const logs = [];
+  const calls = [];
+  const sample = { width: 640, height: 360, mean: 1, p95: 1, nearBlackPct: 99 };
+  const { store } = service({
+    log: (event, data) => logs.push({ event, data }),
+    captionBrowser: {
+      subscribe(account, observer) {
+        observer.onState('connected');
+        return {
+          ready: Promise.resolve(),
+          close: async () => {},
+          async sendPhoto(image, mimeType, trial) {
+            calls.push(trial);
+            if (trial) observer.onPhotoLuminance(trial, sample, sample);
+            return 'received';
+          },
+        };
+      },
+    },
+  });
+  t.after(() => store.close());
+  const baseURL = await listen(
+    t,
+    createVoiceHandler({ service: store, authorize: bearerAuthorizer(demoToken) }),
+  );
+  const backend = createHttpVoiceBackend({ baseURL, authorization: `Bearer ${demoToken}` });
+  const { id } = store.createSession('demo-user', { captionMode: 'relay' });
+  await store.startAgent(id, 'demo-user');
+  const image = Buffer.from([255, 216, 255, 42, 42, 42]).toString('base64');
+  for (const capturePhase of [undefined, 'before-call', 'during-call']) {
+    assert.deepEqual(await backend.sendPhoto({ sessionId: id, image, capturePhase }), {
+      received: true,
+    });
+  }
+  await assert.rejects(
+    backend.sendPhoto({ sessionId: id, image, capturePhase: 'invalid' }),
+    TypeError,
+  );
+  for (const extra of [
+    { photoTrial: 'other' },
+    { photoTrial: null },
+    { photoTrial: {} },
+    { unexpected: 'value' },
+  ]) {
+    const response = await fetch(`${baseURL}/voice/sessions/${id}/photo`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${demoToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, ...extra }),
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.deepEqual(
+    calls.map((trial) => trial?.photoTrial),
+    [undefined, '1.0.9/before-call', '1.0.9/during-call'],
+  );
+  assert.notEqual(calls[1].photoId, calls[2].photoId);
+  const samples = logs
+    .filter((entry) => entry.event === 'photo.luminance')
+    .map((entry) => entry.data);
+  assert.deepEqual(
+    samples,
+    calls.slice(1).map((trial) => ({ sessionId: id, ...trial, source: sample, sent: sample })),
+  );
+  const receipts = logs
+    .filter((entry) => entry.event === 'photo.received')
+    .map((entry) => entry.data);
+  assert.equal('photoId' in receipts[0], false);
+  assert.deepEqual(
+    receipts.slice(1).map((x) => x.photoId),
+    samples.map((x) => x.photoId),
+  );
+  assert.equal(JSON.stringify(logs).includes(image), false);
+});
+
+test('ink-camera accepts bounded WebP and returns only the recognized darkness error to the SDK', async (t) => {
+  const webp = Buffer.from(
+    'UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoCAAIAAUAmJaQAA3AA/vz0AAA=',
+    'base64',
+  );
+  const images = [];
+  let reply = 'received';
+  const { store } = service({
+    captionBrowser: {
+      subscribe(account, observer) {
+        observer.onState('connected');
+        return {
+          ready: Promise.resolve(),
+          close: async () => {},
+          async sendPhoto(image, type, trial) {
+            images.push([type, trial?.photoTrial]);
+            return reply;
+          },
+        };
+      },
+    },
+  });
+  t.after(() => store.close());
+  const baseURL = await listen(
+    t,
+    createVoiceHandler({ service: store, authorize: bearerAuthorizer(demoToken) }),
+  );
+  const backend = createHttpVoiceBackend({ baseURL, authorization: `Bearer ${demoToken}` });
+  const { id } = store.createSession('demo-user', { captionMode: 'relay' });
+  await store.startAgent(id, 'demo-user');
+  const upload = (bytes, capturePhase = 'ink-camera') =>
+    backend.sendPhoto({ sessionId: id, image: bytes.toString('base64'), capturePhase });
+  assert.deepEqual(await upload(webp), { received: true });
+  assert.deepEqual(images, [['image/webp', '1.0.10/ink-camera']]);
+  const invalid = [
+    webp.subarray(0, 12),
+    webp.subarray(0, -1),
+    Buffer.concat([webp, Buffer.alloc(2)]),
+  ];
+  for (const offset of [0, 8, 12, 16]) {
+    const broken = Buffer.from(webp);
+    broken[offset] = 0xff;
+    invalid.push(broken);
+  }
+  for (const bytes of invalid) await assert.rejects(upload(bytes), { code: 'BACKEND' });
+  assert.equal(images.length, 1);
+  reply = 'dark';
+  await assert.rejects(upload(webp), { code: 'PHOTO_DARK' });
+  await assert.rejects(upload(webp, 'during-call'), { code: 'BACKEND' });
+  const other = createHttpVoiceBackend({
+    baseURL,
+    authorization: 'Bearer demo',
+    fetch: async () =>
+      new Response(JSON.stringify({ error: 'SOME_UNRELATED_REASON' }), { status: 422 }),
+  });
+  await assert.rejects(
+    other.sendPhoto({ sessionId: id, image: webp.toString('base64'), capturePhase: 'ink-camera' }),
+    { code: 'BACKEND' },
+  );
+});
+
+test('quiet caption polls return a heartbeat within the glasses request window', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { store } = service({
+    captionBrowser: { subscribe: () => ({ ready: Promise.resolve(), close() {} }) },
+  });
+  const { id } = store.createSession('owner', { captionMode: 'relay' });
+  const pending = store.getLiveCaptions(id, 'owner', 0);
+  t.mock.timers.tick(3000);
+  assert.equal((await pending).revision, 0);
+  await store.close();
+});
+
+test('caption readers release waiters on disconnect and expiry and bound outstanding requests', async () => {
+  let now = Date.now();
+  let closed = 0;
+  const { store } = service({
+    now: () => now,
+    leaseMs: 500,
+    captionBrowser: { subscribe: () => ({ ready: Promise.resolve(), close: () => closed++ }) },
+  });
+  const { id } = store.createSession('owner', { captionMode: 'relay' });
+  const controller = new AbortController();
+  const aborted = store.getLiveCaptions(id, 'owner', 0, controller.signal);
+  const held = Array.from({ length: 3 }, () => store.getLiveCaptions(id, 'owner', 0));
+  await assert.rejects(store.getLiveCaptions(id, 'owner', 0), { status: 429 });
+  controller.abort();
+  assert.equal((await aborted).revision, 0);
+  held.push(store.getLiveCaptions(id, 'owner', 0));
+  const checks = held.map((wait) => assert.rejects(wait, { status: 410 }));
+  now += 501;
+  await store.sweep();
+  await Promise.all(checks);
+  assert.equal(closed, 1);
+});
+
+test('missing or failing live captions leave voice available and legacy sessions unchanged', async () => {
+  const { store } = service();
+  const old = store.createSession('owner');
+  const fallback = store.createSession('owner', { captionMode: 'relay' });
+  assert.equal(old.captionMode, undefined);
+  assert.equal(fallback.captionMode, 'unavailable');
+  await assert.rejects(store.getLiveCaptions(old.id, 'owner', 0), { status: 404 });
+  assert.deepEqual(await store.startAgent(fallback.id, 'owner'), { agent: 'running' });
+  await store.close();
+  const failing = service({
+    captionBrowser: {
+      subscribe: () => ({ ready: Promise.reject(new Error('offline')), close() {} }),
+    },
+  });
+  const session = failing.store.createSession('owner', { captionMode: 'relay' });
+  assert.deepEqual(await failing.store.startAgent(session.id, 'owner'), { agent: 'running' });
+  assert.equal((await failing.store.getLiveCaptions(session.id, 'owner', 0)).status, 'failed');
+  await failing.store.close();
 });
 
 test('HTTP responses are capped while reading chunks and cancelled on overflow', async () => {
@@ -563,4 +867,63 @@ test('transcript HTTP reads enforce ownership, coalesce requests and redact clos
   await rejected;
   await voice.stop();
   await assert.rejects(voice.getTranscripts(), { code: 'ABORTED' });
+});
+
+test('Seoul guide starts and stops from the glasses client without a Studio pipeline', async (t) => {
+  let join;
+  let stopped = false;
+  const upstream = await listen(t, async (request, response) => {
+    if (request.url.endsWith('/join')) {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      join = JSON.parse(body);
+    }
+    if (request.url.endsWith('/leave')) stopped = true;
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify(request.url.endsWith('/join') ? { agent_id: 'local-guide' } : {}));
+  });
+  const previous = process.env.AGORA_AGENTS_API_BASE_URL;
+  process.env.AGORA_AGENTS_API_BASE_URL = upstream;
+  t.after(() => {
+    if (previous === undefined) delete process.env.AGORA_AGENTS_API_BASE_URL;
+    else process.env.AGORA_AGENTS_API_BASE_URL = previous;
+  });
+  const createAgent = createAgoraAgentFactory({
+    ...credentials,
+    seoulGuide: true,
+    enableInterruption: true,
+  });
+  const store = createSessionService({ ...defaults, createAgent });
+  t.after(() => store.close());
+  const baseURL = await listen(
+    t,
+    createVoiceHandler({ service: store, authorize: bearerAuthorizer(demoToken) }),
+  );
+  const runtime = fakeRuntime(t);
+  const backend = createHttpVoiceBackend({ baseURL, authorization: `Bearer ${demoToken}` });
+  const voice = createAgoraVoiceSession({ backend });
+  t.after(() => voice.stop());
+  await voice.start();
+  const endpoint = new URL(runtime.whips[0].endpoint);
+  assert.equal(join.pipeline_id, undefined);
+  assert.equal(join.preset, 'deepgram_nova_3,openai_gpt_4o_mini,minimax_speech_2_6_turbo');
+  assert.equal(join.properties.enable_string_uid, true);
+  assert.equal(
+    join.properties.channel,
+    decodeURIComponent(endpoint.pathname.slice('/pub/'.length)),
+  );
+  assert.deepEqual(join.properties.remote_rtc_uids, [endpoint.searchParams.get('stringuid')]);
+  assert.equal(join.properties.asr.language, 'en-US');
+  assert.equal(join.properties.asr.params.language, 'en-US');
+  const { system_messages, max_history, greeting_message } = join.properties.llm;
+  assert.ok(seoulGuideInstructions.trim());
+  assert.deepEqual(system_messages, [{ role: 'system', content: seoulGuideInstructions }]);
+  assert.deepEqual(join.properties.llm.input_modalities, ['text', 'image']);
+  assert.equal(max_history, 15);
+  assert.ok(seoulGuideGreeting.trim());
+  assert.equal(greeting_message, seoulGuideGreeting);
+  assert.equal(join.properties.tts.params.voice_setting.voice_id, 'English_captivating_female1');
+  assert.equal(join.properties.interruption.enable, true);
+  await voice.stop();
+  assert.equal(stopped, true);
 });

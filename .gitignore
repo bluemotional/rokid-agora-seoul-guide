@@ -9,3 +9,6 @@ examples/agent/configuration.local.js
 .DS_Store
 
 src/rtm-vendor.js
+examples/agent/lib/agora-aiui/
+*.aix
+.aix/

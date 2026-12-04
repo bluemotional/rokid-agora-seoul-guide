@@ -2,6 +2,9 @@ import { AgoraVoiceError, acquire, checkSignal, positiveMilliseconds } from './e
 import { transcriptSnapshot } from './transcripts.js';
 
 const LIMIT = 64 * 1024;
+const unsupportedCaptionOption = Symbol('unsupportedCaptionOption');
+const darkPhoto = Symbol('darkPhoto');
+const captionStatuses = new Set(['connecting', 'connected', 'disconnected', 'failed']);
 
 /** Read a small control response with a cap before accumulating body chunks. */
 async function readJSON(response, signal) {
@@ -76,12 +79,21 @@ export function createHttpVoiceBackend({
   const deadline = positiveMilliseconds(timeout, 15_000, 'timeout');
   const root = url.href.replace(/\/$/, '');
 
-  async function request(path, { signal, body } = {}) {
+  async function request(
+    path,
+    {
+      signal,
+      body,
+      negotiatingCaptions = false,
+      checkPhotoDark = false,
+      timeoutMs = deadline,
+    } = {},
+  ) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) abort();
-    const timer = setTimeout(abort, deadline);
+    const timer = setTimeout(abort, timeoutMs);
     try {
       checkSignal(controller.signal);
       const auth = await acquire(
@@ -110,6 +122,17 @@ export function createHttpVoiceBackend({
         (late) => late.body?.cancel(),
       );
       if (!response.ok) {
+        if (checkPhotoDark && response.status === 422) {
+          const reason = await readJSON(response, controller.signal);
+          if (reason?.error === 'PHOTO_DARK') return darkPhoto;
+          throw new Error('Backend rejected the photo.');
+        }
+        // Legacy servers reject unknown options before allocating a reservation.
+        if (negotiatingCaptions && response.status === 400) {
+          const reason = await readJSON(response, controller.signal);
+          if (reason?.error === 'INVALID_SESSION_OPTIONS') return unsupportedCaptionOption;
+          throw new Error('Backend rejected the reservation.');
+        }
         void response.body?.cancel().catch(() => {});
         throw new Error('Backend rejected the request.');
       }
@@ -133,11 +156,19 @@ export function createHttpVoiceBackend({
   }
 
   return Object.freeze({
-    async createSession({ signal, tools } = {}) {
-      const reservation = await request('', {
-        signal,
-        ...(tools?.length ? { body: { tools } } : {}),
-      });
+    async createSession({ signal, tools, captionMode } = {}) {
+      const body = tools?.length ? { tools } : undefined;
+      let reservation;
+      if (captionMode === 'relay') {
+        reservation = await request('', {
+          signal,
+          body: { ...body, captionMode },
+          negotiatingCaptions: true,
+        });
+      }
+      if (captionMode !== 'relay' || reservation === unsupportedCaptionOption) {
+        reservation = await request('', { signal, body });
+      }
       if (
         typeof reservation?.id !== 'string' ||
         !reservation.id ||
@@ -155,6 +186,9 @@ export function createHttpVoiceBackend({
       let refreshing;
       return {
         id,
+        ...(captionMode === 'relay'
+          ? { captionMode: reservation.captionMode === 'relay' ? 'relay' : 'unavailable' }
+          : {}),
         lease: reservation.lease,
         tools: reservation.tools === true,
         ...(reservation.rtm
@@ -232,6 +266,42 @@ export function createHttpVoiceBackend({
     async getTranscripts({ sessionId, signal }) {
       const result = await request(path(sessionId, 'transcripts'), { signal });
       return transcriptSnapshot(result.transcripts);
+    },
+    async sendPhoto({ sessionId, image, signal, capturePhase }) {
+      if (
+        capturePhase !== undefined &&
+        !['before-call', 'during-call', 'ink-camera'].includes(capturePhase)
+      )
+        throw new TypeError('Invalid photo capture phase.');
+      const checkPhotoDark = capturePhase === 'ink-camera';
+      const photoTrial = checkPhotoDark ? '1.0.10/ink-camera' : `1.0.9/${capturePhase}`;
+      const result = await request(path(sessionId, 'photo'), {
+        body: capturePhase === undefined ? { image } : { image, photoTrial },
+        checkPhotoDark,
+        signal,
+        timeoutMs: Math.max(deadline, 30_000),
+      });
+      if (result === darkPhoto) throw new AgoraVoiceError('PHOTO_DARK', 'The photo is too dark.');
+      if (result?.received !== true)
+        throw new AgoraVoiceError('BACKEND', 'The agent did not acknowledge the photo.');
+      return { received: true };
+    },
+    async getCaptions({ sessionId, after, signal }) {
+      if (!Number.isSafeInteger(after) || after < 0)
+        throw new TypeError('Invalid caption revision.');
+      const result = await request(path(sessionId, `captions?after=${after}`), { signal });
+      if (
+        !Number.isSafeInteger(result?.revision) ||
+        result.revision < after ||
+        !captionStatuses.has(result.status)
+      ) {
+        throw new AgoraVoiceError('TRANSCRIPTS', 'Invalid live caption response.');
+      }
+      return {
+        revision: result.revision,
+        status: result.status,
+        messages: transcriptSnapshot(result.messages),
+      };
     },
   });
 }
