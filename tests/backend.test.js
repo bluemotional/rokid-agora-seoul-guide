@@ -869,7 +869,7 @@ test('transcript HTTP reads enforce ownership, coalesce requests and redact clos
   await assert.rejects(voice.getTranscripts(), { code: 'ABORTED' });
 });
 
-test('Seoul guide starts and stops from the glasses client without a Studio pipeline', async (t) => {
+test('Chinese Shenzhen guide starts and stops from the glasses client without a Studio pipeline', async (t) => {
   let join;
   let stopped = false;
   const upstream = await listen(t, async (request, response) => {
@@ -891,6 +891,9 @@ test('Seoul guide starts and stops from the glasses client without a Studio pipe
   const createAgent = createAgoraAgentFactory({
     ...credentials,
     seoulGuide: true,
+    area: 'CN',
+    enableRtm: true,
+    modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm-key', MINIMAX_TTS_API_KEY: 'test-tts-key' },
     enableInterruption: true,
   });
   const store = createSessionService({ ...defaults, createAgent });
@@ -906,15 +909,21 @@ test('Seoul guide starts and stops from the glasses client without a Studio pipe
   await voice.start();
   const endpoint = new URL(runtime.whips[0].endpoint);
   assert.equal(join.pipeline_id, undefined);
-  assert.equal(join.preset, 'deepgram_nova_3,openai_gpt_4o_mini,minimax_speech_2_6_turbo');
+  assert.equal(join.preset, undefined);
+  assert.equal(join.properties.llm.url, 'https://api.minimax.cn/v1/chat/completions');
+  assert.equal(join.properties.llm.api_key, 'test-llm-key');
+  assert.equal(join.properties.llm.params.model, 'MiniMax-M4');
+  assert.equal(join.properties.tts.params.key, 'test-tts-key');
+  assert.equal(join.properties.tts.params.model, 'speech-2.8-turbo');
+  assert.equal(join.properties.advanced_features.enable_rtm, true);
+  assert.equal(join.properties.parameters.data_channel, 'rtm');
   assert.equal(join.properties.enable_string_uid, true);
   assert.equal(
     join.properties.channel,
     decodeURIComponent(endpoint.pathname.slice('/pub/'.length)),
   );
   assert.deepEqual(join.properties.remote_rtc_uids, [endpoint.searchParams.get('stringuid')]);
-  assert.equal(join.properties.asr.language, 'en-US');
-  assert.equal(join.properties.asr.params.language, 'en-US');
+  assert.deepEqual(join.properties.asr, { vendor: 'fengming', language: 'zh-CN' });
   const { system_messages, max_history, greeting_message } = join.properties.llm;
   assert.ok(seoulGuideInstructions.trim());
   assert.deepEqual(system_messages, [{ role: 'system', content: seoulGuideInstructions }]);
@@ -922,8 +931,37 @@ test('Seoul guide starts and stops from the glasses client without a Studio pipe
   assert.equal(max_history, 15);
   assert.ok(seoulGuideGreeting.trim());
   assert.equal(greeting_message, seoulGuideGreeting);
-  assert.equal(join.properties.tts.params.voice_setting.voice_id, 'English_captivating_female1');
+  assert.equal(join.properties.tts.params.voice_setting.voice_id, 'female-shaonv');
   assert.equal(join.properties.interruption.enable, true);
   await voice.stop();
   assert.equal(stopped, true);
+});
+
+test('guide configuration rejects missing model credentials before any cloud request', () => {
+  assert.throws(
+    () => createAgoraAgentFactory({ ...credentials, seoulGuide: true, modelEnv: {} }),
+    /MINIMAX_LLM_API_KEY/,
+  );
+  assert.throws(
+    () =>
+      createAgoraAgentFactory({
+        ...credentials,
+        seoulGuide: true,
+        modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm' },
+      }),
+    /MINIMAX_TTS_API_KEY/,
+  );
+  assert.throws(
+    () =>
+      createAgoraAgentFactory({
+        ...credentials,
+        seoulGuide: true,
+        modelEnv: {
+          MINIMAX_LLM_API_KEY: 'test-llm',
+          MINIMAX_TTS_API_KEY: 'test-tts',
+          MINIMAX_LLM_URL: 'not-a-url',
+        },
+      }),
+    /MINIMAX_LLM_URL/,
+  );
 });

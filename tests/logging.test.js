@@ -223,3 +223,39 @@ test('transport failure diagnostics capture the native cause and distinguish a m
   assert.equal(response.body, null);
   assert.equal(response.responseReceived, false);
 });
+
+test('MiniMax TTS key fields and provider keys echoed by upstream are redacted', () => {
+  const safe = redactDiagnostics({ tts: { params: { key: 'test-tts-secret' } } });
+  assert.equal(safe.tts.params.key, '[REDACTED]');
+});
+
+test('guide request and error logs never expose MiniMax keys', async (t) => {
+  const lines = [];
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      {
+        reason: 'VENDOR_REJECTED',
+        detail: 'bad test-llm-secret or test-tts-secret',
+      },
+      { status: 400 },
+    ),
+  );
+  const factory = createAgoraAgentFactory({
+    appId: '1'.repeat(32),
+    certificate: '2'.repeat(32),
+    area: 'CN',
+    seoulGuide: true,
+    modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm-secret', MINIMAX_TTS_API_KEY: 'test-tts-secret' },
+    log: createDiagnosticLogger((line) => lines.push(line)),
+  });
+  const agent = factory({
+    sessionId: 'guide',
+    channel: 'test',
+    uid: 'user',
+    botUid: 'bot',
+    maxDurationSeconds: 60,
+  });
+  await assert.rejects(agent.start(), { statusCode: 400 });
+  assert(!lines.join('').includes('test-llm-secret'));
+  assert(!lines.join('').includes('test-tts-secret'));
+});

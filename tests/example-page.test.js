@@ -649,3 +649,33 @@ test('idle and ended review use system Back, and a host without window.close sti
   assert.equal(stops, 1);
   assert.equal(closes, 0);
 });
+
+test('Chinese custom assistant retains photo upload and localizes camera errors', async () => {
+  let failure;
+  const sent = [];
+  const dependencies = {
+    ...presentation,
+    getCallCopy,
+    configuration: { provider: 'shengwang', name: '展馆讲解员' },
+    capturePhoto: async () => {
+      if (failure) throw failure;
+      return 'test-photo';
+    },
+  };
+  const page = new Function(...Object.keys(dependencies), source)(...Object.values(dependencies));
+  page.setData = (patch) => Object.assign(page.data, patch);
+  page.press = () => {};
+  page.data.canControl = true;
+  page.photoSessionId = 'call';
+  page.backend = { sendPhoto: async ({ image }) => sent.push(image) };
+  assert.equal(page.data.copy.name, '展馆讲解员');
+  await page.takePhoto();
+  assert.deepEqual(sent, ['test-photo']);
+  assert.equal(page.data.photoStatus, '照片已收到，请提问');
+  failure = new Error('Photo too large. Try again.');
+  await page.takePhoto();
+  assert.equal(page.data.photoStatus, '照片太大，请重拍');
+  failure = new DOMException('denied', 'NotAllowedError');
+  await page.takePhoto();
+  assert.equal(page.data.photoStatus, '请允许使用相机后重试');
+});

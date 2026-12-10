@@ -40,7 +40,8 @@ export function errorInfo(error) {
 
 export function redactDiagnostics(value, secrets = []) {
   const text = JSON.stringify(value, (key, item) => {
-    if (/authorization|certificate|secret|token|password|api.?key/i.test(key)) return '[REDACTED]';
+    if (/authorization|certificate|secret|token|password|api.?key|^key$/i.test(key))
+      return '[REDACTED]';
     if (typeof item !== 'string') return item;
     for (const secret of secrets) {
       if (typeof secret === 'string' && secret.length > 0)
@@ -57,7 +58,7 @@ export function createDiagnosticLogger(write = (line) => console.log(line)) {
       const line = JSON.stringify(
         { time: new Date().toISOString(), event, ...fields },
         (key, value) =>
-          /authorization|certificate|secret|token|password|api.?key/i.test(key)
+          /authorization|certificate|secret|token|password|api.?key|^key$/i.test(key)
             ? '[REDACTED]'
             : value,
       );

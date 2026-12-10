@@ -7,17 +7,13 @@ import { createDiagnosticLogger } from './logging.js';
 const log = createDiagnosticLogger();
 const appId = process.env.AGORA_APP_ID;
 const certificate = process.env.AGORA_APP_CERTIFICATE;
-const area = process.env.AGORA_AREA || 'AP';
+const area = process.env.AGORA_AREA || 'CN';
 const profile =
-  process.env.AGORA_AGENT_PROFILE || (process.env.AGORA_PIPELINE_ID ? 'pipeline' : 'seoul-guide');
-if (!['seoul-guide', 'pipeline'].includes(profile))
-  throw new Error('Set AGORA_AGENT_PROFILE to seoul-guide or pipeline.');
-const seoulGuide = profile === 'seoul-guide';
-const captionBrowser = seoulGuide
-  ? (await import('./caption-browser.js')).createCaptionBrowser({
-      executablePath: process.env.CAPTION_CHROME_PATH,
-    })
-  : undefined;
+  process.env.AGORA_AGENT_PROFILE ||
+  (process.env.AGORA_PIPELINE_ID ? 'pipeline' : 'shenzhen-guide');
+if (!['shenzhen-guide', 'seoul-guide', 'pipeline'].includes(profile))
+  throw new Error('Set AGORA_AGENT_PROFILE to shenzhen-guide (or legacy seoul-guide) or pipeline.');
+const seoulGuide = profile !== 'pipeline';
 const whipBaseURL =
   process.env.AGORA_WHIP_BASE_URL ||
   (area === 'CN' ? undefined : 'https://ap-webrtc-whip.ap.sd-rtn.com');
@@ -33,6 +29,11 @@ const createAgent = createAgoraAgentFactory({
   asrLanguage: process.env.AGORA_ASR_LANGUAGE || undefined,
   log,
 });
+const captionBrowser = seoulGuide
+  ? (await import('./caption-browser.js')).createCaptionBrowser({
+      executablePath: process.env.CAPTION_CHROME_PATH,
+    })
+  : undefined;
 const service = createSessionService({
   appId,
   certificate,

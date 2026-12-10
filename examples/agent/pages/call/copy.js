@@ -1,5 +1,35 @@
 const ENGLISH = {
-  name: 'Seoul Guide - Agora',
+  user: 'You',
+  closing: 'Closing…',
+  takePhoto: 'Take photo',
+  photoTrial: 'Take photo & talk',
+  photoTrialHint: 'Take one photo before starting voice.',
+  photoTaking: 'Taking photo…',
+  photoSending: 'Sending photo…',
+  photoReceived: 'Photo received. Ask your question.',
+  photoTimedOut: 'Photo timed out. Try again.',
+  photoCancelled: 'Photo cancelled.',
+  photoDark: 'Photo is too dark. Try again.',
+  photoSendFailed: 'Could not send photo. Try again.',
+  photoCaptureFailed: 'Could not take photo. Try again.',
+  photoPermission: 'Allow camera access and try again.',
+  startingVoice: 'Starting voice…',
+  captions: 'Captions',
+  captionsWaiting: 'Waiting for captions…',
+  swipeSelect: 'Swipe to select',
+  swipeRead: 'Swipe to read',
+  exitHint: 'Double-tap to exit',
+  back: 'Back',
+  backToLive: 'Back to live',
+  resumeSound: 'Resume sound',
+  photoErrors: {
+    'Photo too large. Try again.': 'Photo too large. Try again.',
+    'Unsupported photo format.': 'Unsupported photo format.',
+    'Camera unavailable on this device.': 'Camera unavailable on this device.',
+    'Rokid camera unavailable.': 'Rokid camera unavailable.',
+    'Camera returned an empty photo.': 'Camera returned an empty photo.',
+  },
+  name: 'Shenzhen Guide',
   cloud: 'Agora Cloud',
   phases: {
     idle: { title: 'Ready', hint: 'What’s on your mind?' },
@@ -41,8 +71,38 @@ const ENGLISH = {
 };
 
 const CHINESE = {
-  name: '小语',
-  cloud: '声网 Cloud',
+  user: '你',
+  closing: '正在退出…',
+  takePhoto: '拍照',
+  photoTrial: '拍照并聊天',
+  photoTrialHint: '先拍一张照片，再开始聊天',
+  photoTaking: '正在拍照…',
+  photoSending: '正在发送照片…',
+  photoReceived: '照片已收到，请提问',
+  photoTimedOut: '拍照超时，请重试',
+  photoCancelled: '已取消拍照',
+  photoDark: '照片太暗，请重拍',
+  photoSendFailed: '照片发送失败，请重试',
+  photoCaptureFailed: '拍照失败，请重试',
+  photoPermission: '请允许使用相机后重试',
+  startingVoice: '正在开始通话…',
+  captions: '字幕',
+  captionsWaiting: '等待字幕…',
+  swipeSelect: '滑动选择',
+  swipeRead: '滑动翻页',
+  exitHint: '双击退出',
+  back: '返回',
+  backToLive: '返回实时字幕',
+  resumeSound: '恢复声音',
+  photoErrors: {
+    'Photo too large. Try again.': '照片太大，请重拍',
+    'Unsupported photo format.': '不支持此照片格式，请重拍',
+    'Camera unavailable on this device.': '此设备暂时无法使用相机',
+    'Rokid camera unavailable.': '眼镜相机暂不可用',
+    'Camera returned an empty photo.': '未拍到照片，请重试',
+  },
+  name: '深圳导游',
+  cloud: '声网',
   phases: {
     idle: { title: '准备好了', hint: '想聊点什么？' },
     connecting: { title: '正在连接', hint: '马上就好…' },
@@ -83,6 +143,7 @@ const CHINESE = {
 };
 
 /** Example branding only; cloud routing and spoken language belong to the backend. */
-export function getCallCopy(provider = 'agora') {
-  return provider === 'shengwang' ? CHINESE : ENGLISH;
+export function getCallCopy(provider = 'agora', name) {
+  const copy = provider === 'shengwang' ? CHINESE : ENGLISH;
+  return typeof name === 'string' && name.trim() ? { ...copy, name: name.trim() } : copy;
 }

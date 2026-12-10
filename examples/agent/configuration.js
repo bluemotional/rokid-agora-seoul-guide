@@ -3,7 +3,9 @@
 export default {
   // 'agora': English / Agora Cloud. 'shengwang': Chinese / 声网 Cloud.
   // UI only; configure the matching service in your backend.
-  provider: 'agora',
+  provider: 'shengwang',
+  // Keep this name in sync with the role/greeting and the name in Rokid AIUI Studio.
+  name: '深圳导游',
   backendURL: 'http://YOUR_LAN_SERVER_IP:8787',
   // Enable after the backend sets VOICE_TOOLS_PUBLIC_URL. Actions are defined in pages/call/tools.js.
   localTools: false,

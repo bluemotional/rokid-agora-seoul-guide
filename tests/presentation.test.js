@@ -157,7 +157,7 @@ test('provider selects complete UI copy without changing call state', () => {
     }
   }
   assert.equal(en.cloud, 'Agora Cloud');
-  assert.equal(zh.cloud, '声网 Cloud');
+  assert.equal(zh.cloud, '声网');
   assert.equal(en.start, 'Let’s talk');
   assert.equal(zh.start, '开始聊天');
   assert.equal(en.transcriptFailed.includes('实时'), false);

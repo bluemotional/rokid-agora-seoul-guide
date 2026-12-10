@@ -7,7 +7,7 @@
   import configuration from '../../configuration.js';
   import { changedFields, createCaptionReader, presentCall } from './presentation.js';
 
-  const copy = getCallCopy(configuration.provider);
+  const copy = getCallCopy(configuration.provider, configuration.name);
 
   // Give the mounted camera a short warm-up before asking the native context for one still.
   function waitForCamera(signal) {
@@ -32,7 +32,7 @@
       inkCamera: configuration.cameraCapture === 'ink-camera' && !configuration.photoFirstTrial,
       cameraOpen: false,
       closing: false,
-      trialStartLabel: 'Take photo & talk',
+      trialStartLabel: copy.photoTrial,
       micMuted: false,
       micSuppressed: false,
       speakerMuted: false,
@@ -285,19 +285,19 @@
       const signal = controller.signal;
       this.press('photo');
       this.photoNoticeUntil = 0;
-      this.setData({ photoBusy: true, cameraOpen: useInk, photoStatus: 'Taking photo…' });
+      this.setData({ photoBusy: true, cameraOpen: useInk, photoStatus: copy.photoTaking });
       this.photoTimer = setTimeout(() => {
         if (this.photoController !== controller) return;
         this.cancelPhoto();
         if (beforeCall && this.voice?.getState().lifecycle === 'starting') void this.stopVoice();
-        this.photoNotice('Photo timed out. Try again.');
+        this.photoNotice(copy.photoTimedOut);
       }, 45000);
       let sending = false;
       try {
         if (useInk) {
           if (!await waitForCamera(signal) || signal.aborted) return;
           if (this.unloaded || this.pageHidden || !this.data.canControl || this.photoSessionId !== sessionId) {
-            this.photoNotice('Photo cancelled.');
+            this.photoNotice(copy.photoCancelled);
             return;
           }
         }
@@ -305,7 +305,7 @@
         if (signal.aborted) return;
         if (useInk) {
           if (this.pageHidden || !this.data.canControl || this.photoSessionId !== sessionId) {
-            this.photoNotice('Photo cancelled.');
+            this.photoNotice(copy.photoCancelled);
             return;
           }
           this.closeViewfinder();
@@ -330,22 +330,22 @@
           this.preCallImage = null;
         }
         sending = true;
-        this.setData({ photoStatus: 'Sending photo…' });
+        this.setData({ photoStatus: copy.photoSending });
         await this.backend.sendPhoto({
           sessionId, image, signal,
           ...(useInk ? { capturePhase: 'ink-camera' } : this.data.photoFirstTrial ? { capturePhase: beforeCall ? 'before-call' : 'during-call' } : {}),
         });
-        if (!signal.aborted) this.photoNotice('Photo received. Ask your question.');
+        if (!signal.aborted) this.photoNotice(copy.photoReceived);
       } catch (error) {
         if (signal.aborted) return;
-        let message = sending ? 'Could not send photo. Try again.' : 'Could not take photo. Try again.';
-        if (useInk && error?.code === 'PHOTO_DARK') message = 'Photo is too dark. Try again.';
+        let message = sending ? copy.photoSendFailed : copy.photoCaptureFailed;
+        if (useInk && error?.code === 'PHOTO_DARK') message = copy.photoDark;
         else if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError')
-          message = 'Allow camera access and try again.';
+          message = copy.photoPermission;
         else if (!sending && error?.name === 'AbortError')
-          message = 'Photo cancelled.';
-        else if (!sending && ['Photo too large. Try again.', 'Unsupported photo format.', 'Camera unavailable on this device.', 'Rokid camera unavailable.'].includes(error?.message))
-          message = error.message;
+          message = copy.photoCancelled;
+        else if (!sending && Object.prototype.hasOwnProperty.call(copy.photoErrors, error?.message))
+          message = copy.photoErrors[error.message];
         this.photoNotice(message);
       } finally {
         if (this.photoController === controller) {
@@ -462,7 +462,7 @@
       this.setData({
         captionSpeaker: '', captionLines: [], captionPage: 0, readingCaptions: false, controlFocus: 'photo', voiceFocus: 'end',
         captionTotal: 0, captionFollowing: true, reviewAfterCall: false, captionStatus: '', photoReady: false,
-        photoStatus: preCallController ? 'Starting voice…' : '',
+        photoStatus: preCallController ? copy.startingVoice : '',
       });
       this.startedAt = 0;
       this.speakingUntil = 0;
@@ -582,10 +582,10 @@
   };
 </script>
 <page>
-  <view ink:if="{{closing}}" class="screen closing-screen"><text class="prompt">Closing…</text></view>
+  <view ink:if="{{closing}}" class="screen closing-screen"><text class="prompt">{{copy.closing}}</text></view>
   <view ink:else class="screen tone-{{orbColor}}" bindtap="activateSelection">
     <view ink:if="{{!active && !reviewAfterCall}}" class="home-heading">
-      <image class="home-tower" src="/assets/namsan-tower.svg" mode="aspectFit" />
+      <image class="home-tower" src="/assets/shenzhen-tower.svg" mode="aspectFit" />
       <view class="home-title">
         <text class="name">{{copy.name}}</text>
         <text class="state">{{title}}</text>
@@ -594,10 +594,10 @@
     </view>
     <view ink:else class="header">
       <text ink:if="{{!cameraOpen && active && photoStatus}}" class="state">{{photoStatus}}</text>
-      <text ink:else class="speaker">{{!cameraOpen && captionPage && (canControl || reviewAfterCall) ? (captionSpeaker === 'user' ? 'You' : copy.name) : copy.name}}</text>
-      <text ink:if="{{!cameraOpen && !readingCaptions && !photoStatus && ((canControl && photoReady) || reviewAfterCall)}}" class="hint">Swipe to select</text>
+      <text ink:else class="speaker">{{!cameraOpen && captionPage && (canControl || reviewAfterCall) ? (captionSpeaker === 'user' ? copy.user : copy.name) : copy.name}}</text>
+      <text ink:if="{{!cameraOpen && !readingCaptions && !photoStatus && ((canControl && photoReady) || reviewAfterCall)}}" class="hint">{{copy.swipeSelect}}</text>
       <view class="agent-state">
-        <image class="status-tower" src="/assets/namsan-tower.svg" mode="aspectFit" />
+        <image class="status-tower" src="/assets/shenzhen-tower.svg" mode="aspectFit" />
         <text class="state">{{title}}</text>
       </view>
     </view>
@@ -607,32 +607,32 @@
       <view ink:elif="{{(canControl || reviewAfterCall) && captionPage}}" class="reader">
         <text ink:for="{{captionLines}}" class="caption-line">{{item}}</text>
       </view>
-      <text ink:elif="{{readingCaptions}}" class="prompt">Waiting for captions…</text>
+      <text ink:elif="{{readingCaptions}}" class="prompt">{{copy.captionsWaiting}}</text>
       <text ink:elif="{{!active && photoStatus}}" class="prompt">{{photoStatus}}</text>
       <text ink:elif="{{canControl && captionStatus === 'Captions unavailable'}}" class="prompt">{{copy.transcriptFailed}}</text>
-      <text ink:else class="prompt">{{photoFirstTrial && !active && phase !== 'failed' ? 'Take one photo before starting voice.' : hint}}</text>
+      <text ink:else class="prompt">{{photoFirstTrial && !active && phase !== 'failed' ? copy.photoTrialHint : hint}}</text>
     </view>
 
     <view ink:if="{{cameraOpen}}" class="controls call-footer">
-      <text>Taking photo…</text>
-      <text class="hint">Double-tap to exit</text>
+      <text>{{copy.photoTaking}}</text>
+      <text class="hint">{{copy.exitHint}}</text>
     </view>
     <view ink:elif="{{readingCaptions}}" class="controls call-footer">
       <view class="action" catchtap="activateSelection">
         <text class="cursor">&gt;</text>
-        <text class="action-label">{{active ? 'Back to live' : 'Back'}}</text>
+        <text class="action-label">{{active ? copy.backToLive : copy.back}}</text>
       </view>
       <view class="page-info">
-        <text class="hint">Swipe to read</text>
+        <text class="hint">{{copy.swipeRead}}</text>
         <text ink:if="{{captionPage}}" class="page-number">{{captionPage}} / {{captionTotal}}</text>
       </view>
-      <text class="hint">Double-tap to exit</text>
+      <text class="hint">{{copy.exitHint}}</text>
     </view>
     <view ink:elif="{{(canControl && photoReady) || (reviewAfterCall && !active)}}" class="controls call-footer">
       <view class="action-strip">
         <view ink:if="{{active}}" class="action" catchtap="selectPhoto">
           <text class="cursor">{{controlFocus === 'photo' ? '>' : ''}}</text>
-          <text class="action-label">{{canResume || speakerMuted ? 'Resume sound' : 'Take photo'}}</text>
+          <text class="action-label">{{canResume || speakerMuted ? copy.resumeSound : copy.takePhoto}}</text>
         </view>
         <view ink:else class="action" catchtap="selectStart">
           <text class="cursor">{{controlFocus === 'start' ? '>' : ''}}</text>
@@ -640,14 +640,14 @@
         </view>
         <view class="action" catchtap="selectCaptions">
           <text class="cursor">{{controlFocus === 'captions' ? '>' : ''}}</text>
-          <text class="action-label">Captions</text>
+          <text class="action-label">{{copy.captions}}</text>
         </view>
         <view ink:if="{{active}}" class="action" catchtap="selectEnd">
           <text class="cursor">{{controlFocus === 'end' ? '>' : ''}}</text>
           <text class="action-label">{{copy.end}}</text>
         </view>
       </view>
-      <text class="hint">Double-tap to exit</text>
+      <text class="hint">{{copy.exitHint}}</text>
     </view>
     <view ink:elif="{{active}}" class="controls">
       <view ink:if="{{canControl}}" class="action" catchtap="selectVoiceMic">
@@ -662,14 +662,14 @@
         <text class="cursor">{{voiceFocus === 'sound' ? '>' : ''}}</text>
         <text class="action-label">{{canResume ? copy.resume : speakerMuted ? copy.soundOn : copy.sound}}</text>
       </view>
-      <text class="hint exit-hint">Double-tap to exit</text>
+      <text class="hint exit-hint">{{copy.exitHint}}</text>
     </view>
     <view ink:else class="controls call-footer">
       <view class="action" catchtap="activateOrb">
         <text class="cursor">&gt;</text>
         <text class="action-label">{{photoFirstTrial ? trialStartLabel : phase === 'failed' ? copy.retry : phase === 'stopped' ? copy.restart : copy.start}}</text>
       </view>
-      <text class="hint">Double-tap to exit</text>
+      <text class="hint">{{copy.exitHint}}</text>
     </view>
   </view>
 </page>

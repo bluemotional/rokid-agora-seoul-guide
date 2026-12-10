@@ -1,9 +1,10 @@
-import { AgentPresets, AgoraClient, Area } from 'agora-agents';
+import { AgoraClient, Area } from 'agora-agents';
 import agoraToken from 'agora-token';
 import { isAgoraUid } from '../../src/agora.js';
 import { historySnapshot } from '../../src/transcripts.js';
 import { errorInfo, redactDiagnostics } from './logging.js';
 import { seoulGuideGreeting, seoulGuideInstructions } from './seoul-guide-prompt.js';
+import { guideModels } from './guide-models.js';
 
 const { ConvoAITokenBuilder } = agoraToken;
 
@@ -13,6 +14,7 @@ export function createAgoraAgentFactory({
   certificate,
   pipelineId,
   seoulGuide = false,
+  modelEnv = process.env,
   area = 'AP',
   enableRtm = false,
   enableInterruption,
@@ -21,6 +23,9 @@ export function createAgoraAgentFactory({
 }) {
   if ((!seoulGuide && !pipelineId) || !['AP', 'CN', 'US', 'EU'].includes(area))
     throw new TypeError('Set AGORA_PIPELINE_ID and a valid AGORA_AREA.');
+  // The legacy option name remains compatible with the Shenzhen workshop handout.
+  const models = seoulGuide ? guideModels(modelEnv) : undefined;
+  const secrets = [certificate, models?.llm.api_key, models?.tts.params.key].filter(Boolean);
   if (enableInterruption !== undefined && typeof enableInterruption !== 'boolean')
     throw new TypeError('enableInterruption must be a boolean.');
   if (
@@ -55,7 +60,7 @@ export function createAgoraAgentFactory({
       };
       log('agent.http_request', {
         ...context,
-        body: redactDiagnostics(body, [certificate]),
+        body: redactDiagnostics(body, secrets),
       });
       try {
         return await globalThis.fetch(url, options);
@@ -135,15 +140,7 @@ export function createAgoraAgentFactory({
               {
                 appid: appId,
                 name: `aiui-${sessionId}`,
-                ...(seoulGuide
-                  ? {
-                      preset: [
-                        AgentPresets.asr.deepgramNova3,
-                        AgentPresets.llm.openaiGpt4oMini,
-                        AgentPresets.tts.minimaxSpeech26Turbo,
-                      ].join(','),
-                    }
-                  : { pipeline_id: pipelineId }),
+                ...(seoulGuide ? {} : { pipeline_id: pipelineId }),
                 properties: {
                   channel,
                   token: rtcToken,
@@ -164,12 +161,9 @@ export function createAgoraAgentFactory({
                   ...(enableRtm ? { parameters: { data_channel: 'rtm' } } : {}),
                   ...(seoulGuide
                     ? {
-                        asr: {
-                          vendor: 'deepgram',
-                          language: 'en-US',
-                          params: { language: 'en-US' },
-                        },
+                        asr: models.asr,
                         llm: {
+                          ...models.llm,
                           system_messages: [
                             {
                               role: 'system',
@@ -178,14 +172,12 @@ export function createAgoraAgentFactory({
                           ],
                           max_history: 15,
                           greeting_message: seoulGuideGreeting,
+                          failure_message: '抱歉，暂时没能回答，请再试一次。',
                           input_modalities: ['text', 'image'],
                           style: 'openai',
                           ...(tools.length ? { tools } : {}),
                         },
-                        tts: {
-                          vendor: 'minimax',
-                          params: { voice_setting: { voice_id: 'English_captivating_female1' } },
-                        },
+                        tts: models.tts,
                       }
                     : {
                         ...(tools.length ? { llm: { tools } } : {}),
@@ -201,7 +193,7 @@ export function createAgoraAgentFactory({
             sessionId,
             channel,
             status: rawResponse.status,
-            body: redactDiagnostics(result, [certificate, rtcToken]),
+            body: redactDiagnostics(result, [...secrets, rtcToken]),
             durationMs: Date.now() - startedAt,
           });
           responseLogged = true;
@@ -222,7 +214,7 @@ export function createAgoraAgentFactory({
               channel,
               responseReceived: Number.isInteger(error.statusCode),
               status: error.statusCode ?? null,
-              body: redactDiagnostics(error.body ?? null, [certificate, rtcToken]),
+              body: redactDiagnostics(error.body ?? null, [...secrets, rtcToken]),
               ...errorInfo(error),
             });
           log('agent.start_failed', {

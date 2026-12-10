@@ -1,227 +1,160 @@
-# Agora AIUI SDK
+# Rokid × 声网：中文语音助手（深圳站）
 
-**让你的 AIUI Agent 开口说话，成为可以自然交谈的 AI 助手。**
+戴上 Rokid 眼镜，用中文和自己定制的助手对话，随时插话、阅读实时字幕，也可以拍照后提问。默认示例是「深圳导游」，**应用名称、助手用途、角色和开场白都由参与者自行定制**，也可以做展馆讲解、学习伙伴或其他中文助手。
 
-[![检查](https://github.com/yodaos-project/agora-aiui-sdk/actions/workflows/check.yml/badge.svg)](https://github.com/yodaos-project/agora-aiui-sdk/actions/workflows/check.yml)
-[![许可证：MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+本 fork 已预置声网中国站的 **凤鸣中文 ASR + MiniMax LLM + MiniMax TTS**。不需要声网 AI Studio 或 pipeline ID；上传眼镜应用仍需要 **Rokid AIUI Studio 中国站**。
 
-Seoul Guide 的配置、字幕、拍照和同步步骤见 [recipe 指南](README.md)。以下内容说明上游 SDK 及其 pipeline 示例。
+[English overview](README.md) · [直接交给编程助手的提示词](docs/init-prompt.md)
 
-[开始使用](docs/zh/getting-started.md) · [体验示例](examples/agent) · [API 参考](docs/zh/api.md)
+## 与深圳站手册配合使用
 
-## 什么是 Voice Agent？
-
-Voice Agent 是一个可以用语音交流的 AI 助手。你提出问题，它听懂后用语音回答。
-开启插话后，你也可以在它回答时打断，继续追问或换个话题。
-
-语音交互让用户解放双手，把注意力留在正在做的事情上，适合 AI 眼镜、语言练习、
-互动讲解和操作指导等场景。
-
-**Agora AIUI SDK** 为运行在 [Ink](https://github.com/jsar-project/ink) 上的 AIUI Agent
-接入这些能力。AIUI Agent 负责采集声音、播放回答，声网 / Agora Cloud 负责语音识别、
-大模型推理和语音合成。你可以在 AI Studio 中配置助手的角色、语言和声音。
-
-这个 JavaScript SDK 面向 AI 眼镜和 Ink AIUI Agent，提供实时语音、插话和本地界面操作能力。
-
-[从零运行示例](docs/zh/getting-started.md) · [接入已有 AIUI Agent](docs/zh/integration.md)
-
-## 从一个语音伙伴开始
-
-项目附带适合眼镜尺寸的语音示例，支持彩色和单绿主题。示例配置中选择
-`agora`，显示英文界面和 **Agora Cloud**；选择 `shengwang`，显示中文「**小语**」
-界面和 **声网 Cloud**。
-你可以直接体验，也可以改造成自己的 AIUI Agent。
-
-<table>
-  <tr>
-    <td><img src="docs/images/voice-agent-zh.png" alt="声网中文版语音助手准备开始对话" width="480"></td>
-    <td><img src="docs/images/voice-agent-en.png" alt="Agora 英文版语音助手准备开始对话" width="480"></td>
-  </tr>
-  <tr>
-    <td align="center">声网 · 中文</td>
-    <td align="center">Agora · English</td>
-  </tr>
-</table>
-
-图片截自 ink-open 中的示例，画面为眼镜屏幕尺寸（480 × 352）。
-
-## 可以用来做什么？
-
-| 场景         | 用户可以这样说               |
-| ------------ | ---------------------------- |
-| AI 眼镜助手  | “告诉我下一步怎么做。”       |
-| 语言练习     | “陪我练习用英语点一杯咖啡。” |
-| 互动讲解     | “介绍一下这件展品。”         |
-| 产品使用引导 | “带我一步步完成设置。”       |
-
-## 功能
-
-- **自然对话**：双向语音，支持麦克风和扬声器控制。
-- **随时插话**：宿主具备回声消除或使用耳机时，可以在 AI 回答中打断。
-- **看见识别结果**：你最新说的话在一行中实时更新。
-- **感知对话状态**：动态语音球呈现聆听、思考、说话和确认打断的状态。
-- **让 AI 执行动作**：[在 AIUI Agent 中定义本地工具](docs/zh/local-tools.md)，用于改变界面或结束通话，执行函数留在本地。
-- **保持界面流畅**：原生 Ink 将实时文字处理放在 Agent Worker 中，与页面动画和音频分开运行。
-
-SDK 还提供 AI 回复文字、音频电平、连接状态和音量控制，方便你设计自己的界面。
-示例不展示 AI 回复文字，让用户专注于语音交流。
-
-音频使用 Ink 的 WHIP 和 WebRTC 能力；实时文字使用官方 Agora RTM SDK，
-由示例的 Worker 加载。项目提供 JavaScript 模块和 TypeScript 类型声明。
-
-## 运行上游 SDK 的 pipeline 示例
-
-按照[入门指南](docs/zh/getting-started.md)，从注册账号开始运行示例；
-已有 AIUI Agent 的开发者可以直接看[接入指南](docs/zh/integration.md)。
-
-运行示例需要准备：
-
-- Node.js 22+，以及支持麦克风、WHIP 和 Worker 联网的新版 Ink 宿主。
-- 已开通双向 WHIP 和 Signaling（RTM）的声网中国或 Agora 国际站项目。
-- 在 AI Studio 中发布的语音助手，以及它的 `pipelineId`。
-
-启动示例前，需要先配置云端项目、pipeline 和参考后端。
+请从 **bluemotional 的本仓库**获取深圳版。手册旧下载段落中的 `shczhen/rokid-agora-seoul-guide` 和固定提交 `ef644f2c92392f9a8e3ff85df381781792eb5f57` 是首尔版；即使换成 fork 地址，再切到这个旧提交也不会取得这里的修改。
 
 ```sh
-git clone https://github.com/yodaos-project/agora-aiui-sdk.git
-cd agora-aiui-sdk
+git clone https://github.com/bluemotional/rokid-agora-seoul-guide.git
+cd rokid-agora-seoul-guide
+git switch -c my-agent
 npm ci
+cp examples/server/.env.example examples/server/.env.shengwang
+cp examples/agent/configuration.js examples/agent/configuration.local.js
+```
+
+活动发布时应以组织者给出的、包含深圳版修改的分支或提交为准。不要回退到上述首尔版提交。
+
+为兼容手册，以下名称和步骤保留：
+
+- `AGORA_AGENT_PROFILE=seoul-guide`：历史配置名，**现在启用中文 MiniMax 模板**；也接受 `shenzhen-guide`。
+- `examples/server/seoul-guide-prompt.js`：历史文件名，仍是修改中文角色和开场白的实际位置。
+- `examples/server/.env.shengwang`、`examples/agent/configuration.local.js`。
+- `npm run example:server:cn` 和 `npm run example:pack`。
+
+手册中“将三个国际站托管模型换成凤鸣、LLM、TTS”的代码修改已在这个 fork 完成。使用本版时只需填配置，不必再让助手重写模型接入。照片功能保留。
+
+## 1. 会前准备
+
+准备 Git、Node.js 22 或以上版本、npm、Google Chrome 和编程助手。Chrome 运行在电脑上，用于接收字幕和传送照片。眼镜和电脑需要连接可互访的局域网。
+
+按手册安装 [Agora Skills](https://github.com/AgoraIO/skills)、[Agora CLI](https://github.com/AgoraIO/cli#install-the-cli)，并加载 [Rokid aiui-dev Skill](https://github.com/yodaos-project/AIUI/tree/main/skills/aiui-dev)。登录和检查项目：
+
+```sh
+agora login --region cn
+agora project list
+agora project use <项目名称>
+agora project doctor --feature convoai
+```
+
+保持中国站登录。选用通用项目，确认已开通对话式 AI、Signaling（RTM）和双向 WHIP。**向声网同学取得该项目可用的国内双向 WHIP origin**；本仓库不猜测此地址。
+
+## 2. 在本机填写配置
+
+编辑 `examples/server/.env.shengwang`：
+
+| 配置项                                  | 如何填写                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `AGORA_APP_ID`、`AGORA_APP_CERTIFICATE` | 当前声网中国站项目的凭证；可让编程助手通过 CLI 安全写入本机文件        |
+| `AGORA_AREA`                            | 保持 `CN`                                                              |
+| `AGORA_AGENTS_API_BASE_URL`             | 保持 `https://api.sd-rtn.com`；仅填 origin，SDK 会追加国内 API 路径    |
+| `AGORA_WHIP_BASE_URL`                   | 声网提供且为项目开通的双向 WHIP origin，不能用控制面 API 地址替代      |
+| `MINIMAX_LLM_API_KEY`                   | 活动提供或自备的、可调用默认视觉模型的 MiniMax API Key                 |
+| `MINIMAX_TTS_API_KEY`                   | 活动提供或自备的 MiniMax 语音 API Key；同一 Key 有两种权限时可填相同值 |
+| `BACKEND_API_TOKEN`                     | 用 `openssl rand -hex 24` 生成的本组令牌                               |
+
+模型参数已填好：LLM 为 `MiniMax-M4`，接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若活动账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在发放账号要求时填写。
+
+密钥只填本机文件，不贴进聊天、不提交到 Git。模板会在缺少 MiniMax Key 时提前报出变量名，不会回退到国际站托管模型。缺少国内 WHIP 地址也会停止启动。
+
+编辑 `examples/agent/configuration.local.js`：
+
+- `provider` 保持 `shengwang`，启用中文界面。
+- `name` 填自己想做的应用名称，默认「深圳导游」。
+- `backendURL` 填 `http://<电脑局域网IPv4>:8787`。
+- `authorization()` 返回 `Bearer ` 加同一个 `BACKEND_API_TOKEN`。
+- 保留其他字段，尤其是原生拍照和麦克风配置。
+
+App Certificate 和 MiniMax Key 只放在电脑后端，不能放到眼镜配置里。配置过的 AIX 包含本组后端令牌，不要公开分发。
+
+## 3. 定制你自己的助手
+
+将这三个信息交给编程助手：
+
+```text
+应用名称：［自己填写］
+助手用途：［自己填写］
+开场白：［自己填写，或让助手生成］
+对话语言：中文
+```
+
+让它修改：
+
+1. `examples/server/seoul-guide-prompt.js` 中的角色和开场白。
+2. `examples/agent/configuration.local.js` 的 `name`，与 Rokid Studio 应用名保持一致。
+
+这里只提供深圳导游作为默认示例，并不限定所有人都做导游。保留眼镜短句回复、插话和照片能力边界：收到单张照片不等于拥有实时视频、GPS 或联网搜索。
+
+## 4. 启动与同步到眼镜
+
+填写好 Key 后启动：
+
+```sh
+npm run example:server:cn
+```
+
+保持后端运行。另开终端打包：
+
+```sh
+npm run example:pack
+```
+
+默认生成仓库根目录的 `shenzhen-guide.aix`。也可指定输出路径：
+
+```sh
+npm run example:pack -- /path/to/my-agent.aix
+```
+
+1. 登录 [Rokid AIUI Studio 中国站](https://aiui.rokid.com/)，创建智能体，名称填自己的应用名称。
+2. 进入真机调试，上传 AIX 并保存。
+3. 手机 Rokid AI App 使用同一账号，按官方流程更新眼镜资源包。
+4. 在眼镜上打开应用，选择「开始聊天」。首次允许麦克风，听到开场白后说话。
+5. 回答过程中插话，检查它是否停止播报并听取新请求。
+6. 滑动选择「字幕」查看历史，轻点返回实时字幕；选择「拍照」，首次允许相机，看到「照片已收到，请提问」后开口。
+7. 选择「结束」结束通话并保留字幕供阅读，双击镜腿退出应用。
+
+[官方真机调试说明](https://open.rokid.com/aiui/guide/debug/real_device_debug?lang=zh-CN&version=latest)。本仓库不会自动替你上传或同步。
+
+更新同一个眼镜应用时，请保留 `examples/agent/.aix/agent-id`。从新 checkout 更新已安装应用时，按旧包 `META-INF/aix/manifest.json` 的 `agent_id` 恢复该文件后再打包。
+
+只修改角色、开场白或后端模型配置：重启后端，结束旧通话，再开一通即可。修改应用名、眼镜 UI、电脑地址或令牌：重新打包并同步。
+
+## 5. 检查和排错
+
+```sh
+npm run check
 npm run example:prepare
 ```
 
-从注册账号开始，按照 **[完整入门指南](docs/zh/getting-started.md)** 创建项目、开通服务、发布智能体并配置参考后端，
-再为 AIUI Agent 填写后端地址和登录凭证。
+测试使用本机模拟 HTTP/RTM，不调用付费模型。测试通过不代表国内云端或眼镜真机已验证。
 
-配置完成后，在一个终端启动后端：
+| 现象                           | 检查                                                       |
+| ------------------------------ | ---------------------------------------------------------- |
+| 提示 `Set MINIMAX_…`           | 在 `.env.shengwang` 填好相应 Key，不要复制空模板后直接启动 |
+| 提示 `Set AGORA_WHIP_BASE_URL` | 填写项目已开通的国内双向 WHIP origin                       |
+| 云端启动失败                   | 检查 Key、模型权限和余额、项目服务开通情况；用错误码排查   |
+| 一直连接中                     | 检查局域网互访、电脑 IPv4、8787 端口、后端是否运行         |
+| 语音正常但没字幕               | 检查 Chrome、RTM 开通状态及实时字幕日志                    |
+| 拍照失败或不理解照片           | 检查相机权限、光线、RTM 图片传输和 LLM 图片输入权限        |
+| 仍显示旧名称或旧版本           | 重新上传 AIX、保存并更新眼镜资源包                         |
 
-```sh
-npm run example:server          # Agora 国际站
-# 或：npm run example:server:cn # 声网中国
-```
+上线活动前需使用真实凭证完成：创建→启动→停止会话、中文语音、插话、实时字幕、拍照问答和真机同步。国内 WHIP 地址及活动凭证不会随仓库提供。
 
-在另一个终端打开示例：
+## 技术来源
 
-```sh
-ink-open examples/agent --networking-transport native --permission-checks --theme yodaos-sprite-color
-```
+- [声网创建对话式智能体](https://docs.shengwang.cn/zh-CN/api-reference/api-ref/conversational-ai/join/)
+- [声网视觉理解](https://docs.shengwang.cn/zh-CN/ai/user-guides/visual-understanding)
+- [声网实时字幕](https://docs.shengwang.cn/zh-CN/ai/build/transcripts/)
+- [声网 Token 鉴权](https://docs.shengwang.cn/zh-CN/ai/build/http-basic-auth)
+- [MiniMax 图片输入与流式 Chat Completions](https://platform.minimax.cn/docs/api-reference/text-chat-openai)
+- [MiniMax TTS](https://platform.minimax.cn/docs/api-reference/speech-t2a-http)
 
-点击 **Let’s talk**（声网版为「**开始聊天**」），允许使用麦克风，再问一个问题。也可以在较长的回答中尝试插话。
-结束时点击「**结束**」。通话期间保持 AIUI Agent 在前台；切换窗口后如果播放暂停，
-点击 **Resume**（声网版为「**继续聊天**」）。
+配置依据以上公开文档（2026-12-11 核对）。默认模型的声网端到端效果仍以活动前实测为准。
 
-## 接入自己的 AIUI Agent
-
-目前 SDK 从 GitHub 安装；使用 npm 打包的项目可以执行：
-
-```sh
-npm install github:yodaos-project/agora-aiui-sdk
-```
-
-Ink 会从 AIUI Agent 自己的 `node_modules` 加载 SDK。
-准备好后端和应用登录配置后：
-
-```js
-import { createAgoraVoiceSession, createHttpVoiceBackend } from '@yodaos-pkg/agora-aiui-sdk';
-import configuration from './configuration.js';
-
-const backend = createHttpVoiceBackend({
-  baseURL: configuration.backendURL,
-  authorization: configuration.authorization,
-});
-const voice = createAgoraVoiceSession({ backend });
-
-// 在「开始」按钮的处理函数中调用：
-await voice.start();
-
-// 在「结束」按钮或页面卸载时调用：
-await voice.stop();
-```
-
-每次通话创建一个新的 session。[接入指南](docs/zh/integration.md)提供完整页面示例，
-包括生命周期和音频控制。需要实时文字时，可以参考[示例 Worker](examples/agent/workers/transcripts.js)。
-
-## 让 AI 操作界面
-
-在 AIUI Agent 中定义动作。例如，让 AI 在用户要求时改变语音球的颜色：
-
-```js
-const voice = createAgoraVoiceSession({
-  backend,
-  tools: [
-    {
-      name: 'setOrbColor',
-      description: 'Change the orb color when the user asks.',
-      parameters: {
-        type: 'object',
-        properties: { color: { type: 'string', enum: ['blue', 'purple', 'green'] } },
-        required: ['color'],
-        additionalProperties: false,
-      },
-      execute: ({ color }) => {
-        this.setData({ orbColor: color });
-        return { color };
-      },
-    },
-  ],
-});
-```
-
-将这段代码放在页面方法中，并在页面数据和视图中声明、绑定 `orbColor`。
-函数在本地执行；参考后端通过 HTTPS 转发云端调用。
-配置方法和完整示例见[本地工具指南](docs/zh/local-tools.md)。
-
-## 它们如何协作？
-
-| 组成部分           | 负责什么                          |
-| ------------------ | --------------------------------- |
-| AIUI Agent         | 采集声音、播放回答、呈现对话。    |
-| 你的会话后端       | 签发临时凭证，启动和停止云端 AI。 |
-| 声网 / Agora Cloud | 传输音频，运行你配置的语音助手。  |
-
-音频直接在 Ink 和对应云服务之间传输，会话后端负责连接准备和结束清理。
-你可以使用项目中的 Node.js 参考后端，也可以接入已有服务；如果系统已经管理云端 AI，
-还可以[使用已有临时凭证](docs/zh/integration.md#使用已有临时凭证)。
-
-**App Certificate 和模型 API Key 只放在服务端。**
-参考后端会为 AIUI Agent 和云端 AI 分配不同的字符串 UID。
-
-## 兼容性与验证
-
-macOS 示例已连接真实 Agora 和声网中国，验证语音对话；声网测试还验证了语音改色和挂断。
-用户确认说话和插话均流畅；性能数据和各宿主的验证范围见[验证记录](docs/zh/validation.md#真实云端验证)。
-
-| 宿主           | 已验证范围                                           |
-| -------------- | ---------------------------------------------------- |
-| macOS ink-open | 真实云端语音和插话；声网语音改色、挂断。             |
-| Ink Web        | 虚拟麦克风输入与云端音频；该测试未验证真实设备听音。 |
-| Android / 眼镜 | 本 SDK 的云端 AI 通话仍需物理设备验收。              |
-
-原生 Ink 会用独立线程运行 RTM Worker。Ink Web 的 Worker realm 目前仍共享浏览器主事件循环，
-Web 性能需要单独验证。没有回声消除的宿主请使用耳机，或改用[轮流说话模式](docs/zh/api.md#轮流说话)。
-
-当前版本专注于前台语音对话。自动重连、后台通话、通用聊天消息，
-以及与播放逐字同步的字幕，暂不在当前 API 范围内。
-
-## 文档导航
-
-| 我想……                     | 阅读                                   |
-| -------------------------- | -------------------------------------- |
-| 完成第一次语音对话         | [入门指南](docs/zh/getting-started.md) |
-| 给 AIUI Agent 加入语音能力 | [接入指南](docs/zh/integration.md)     |
-| 配置云服务和登录认证       | [后端指南](docs/zh/backend.md)         |
-| 查找方法和参数             | [API 参考](docs/zh/api.md)             |
-| 排查连接或声音问题         | [常见问题](docs/zh/troubleshooting.md) |
-| 运行测试或参与开发         | [开发与验证](docs/zh/validation.md)    |
-
-## 参与贡献
-
-问题、建议和反馈，欢迎提交到 [GitHub Issues](https://github.com/yodaos-project/agora-aiui-sdk/issues)。
-请附上 Ink 宿主、SDK 版本和简短复现步骤，去掉凭证信息。
-欢迎参与设备验证、AIUI 示例和文档翻译。
-
-```sh
-npm ci
-npm run check
-```
-
-项目采用 [MIT 许可证](LICENSE)。云端和模型用量按服务商套餐计费。
+底层 SDK 来自 [yodaos-project/agora-aiui-sdk](https://github.com/yodaos-project/agora-aiui-sdk)，眼镜调用流程参考 [Lily 的 Rokid 集成](https://github.com/qiuyanli1990/rokid-agora)，首尔活动版本来自 [shczhen/rokid-agora-seoul-guide](https://github.com/shczhen/rokid-agora-seoul-guide)。`docs/zh/` 中保留的通用 SDK / pipeline 文档供高级集成参考；本活动使用上面的无 pipeline 流程。

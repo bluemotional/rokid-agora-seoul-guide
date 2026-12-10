@@ -1,21 +1,44 @@
-Use [Agora Skills](https://github.com/AgoraIO/skills) and the Agora CLI to connect Agora ConvoAI to Rokid Glasses. Name the agent **Seoul Guide**. I want to say “Hi Rokid, open Seoul Guide” and see the app open in English.
+# 交给编程助手的深圳站提示词
 
-Start from the Seoul Guide recipe supplied by the organizers. It uses the glasses call flow from [Lily’s Rokid example](https://github.com/qiuyanli1990/rokid-agora). Follow the ConvoAI example in Agora Skills to configure the agent in code. Set speech recognition to US English. Use English for the interface and the conversation with the wearer. Caption each utterance in the language spoken. When I ask how to say something, give me a polite Korean phrase and its brief English meaning. When I ask you to speak to someone for me, say just the Korean message and pause.
+这是配合本 fork 的可复制提示词。应用名称、用途和开场白由参与者填写；默认深圳导游只是示例。模型接入已经实现，现场无需重写。
 
-Customize the guide’s runtime system prompt and greeting in `examples/server/seoul-guide-prompt.js`. Use a short greeting that lets me choose the topic. Make the guide curious about what catches my attention in Seoul. If I am interested in ceramics, for example, help me look more closely or ask the maker a question. Speak in one or two short sentences at a time. Follow a change of subject immediately. When I correct a plan, use the new detail and keep the parts that still apply. [Recipe role definition](../examples/server/seoul-guide-prompt.js)
+## 会前：准备环境
 
-Let me start with voice alone. During a call, I can choose “Take photo” to share what I am looking at. Enable text and image input for the agent. Acknowledge the photo on the glasses after it reaches the agent. Use the photo my question refers to. If I move to a new place or object, use a previous photo only when I refer back to it. If the answer depends on a detail you cannot read, ask what it says or invite a closer photo.
+```text
+从当前空目录开始，为 Rokid × 声网活动准备环境。
+1. 检查 Git、Node.js 22 或以上、npm、Google Chrome。Chrome 用于实时字幕和照片传输。
+2. 克隆 https://github.com/bluemotional/rokid-agora-seoul-guide.git，使用组织者发布的、包含深圳版修改的分支或提交，创建 my-agent 工作分支。不要切回首尔旧提交 ef644f2c92392f9a8e3ff85df381781792eb5f57。阅读 README.zh-CN.md，运行 npm ci。
+3. 安装并加载 Agora Skills（https://github.com/AgoraIO/skills），按 https://github.com/AgoraIO/cli#install-the-cli 准备 Agora CLI，加载 Rokid aiui-dev Skill：https://github.com/yodaos-project/AIUI/tree/main/skills/aiui-dev 。
+4. 使用 agora login --region cn 登录声网中国站，保持 cn。协助我选择自己的项目，并用 agora project doctor --feature convoai 检查服务状态。
+5. 告诉我项目目录、需要完成的登录操作和项目缺少的服务。不要切换 global，不需要声网 AI Studio 或 pipeline ID。
+```
 
-Use the session service provided by the organizers if one is available. The service holds the App Certificate, issues temporary credentials, and starts and stops calls. When setting up the service, use the Agora CLI to sign in to the global region and bind the test project. Start one real agent, verify that its status is RUNNING, then end the session. Use the inline ConvoAI configuration without a Studio pipeline ID.
+## 现场：定制、配置和打包
 
-From the Ready screen, one tap on the glasses temple should start exactly one call. Verify the simulator’s temple Tap control and the on-screen button separately. On the glasses, confirm that you hear the greeting.
+填写用途等信息。真实 Key 不要放进这段提示词，在本机 `.env.shengwang` 填写。
 
-Show live captions on the lens during the call. Identify which words I said and which words the guide said. Have the session service subscribe to Agora Signaling and relay partial and final text for each turn. The glasses should keep one caption request open and request the next update as soon as the service replies. If live text is unavailable, keep the audio running and show completed turns from the session history. Say “I like live music” slowly. Check that the first words appear before I finish, then check the guide’s reply.
+```text
+基于会前下载的 bluemotional 深圳站活动仓库，为 Rokid 眼镜定制中文助手。
+应用名称：【自己填写】
+助手用途：【自己填写】
+开场白：【自己填写，或请助手生成】
+对话语言：中文。
 
-Package the project with the [Rokid AIUI Skill](https://github.com/yodaos-project/AIUI/tree/main/skills/aiui-dev). Check that the package downloaded from Rokid Studio still contains the glasses SDK.
+1. 阅读 README.zh-CN.md。沿用仓库已实现的凤鸣中文 ASR、MiniMax-M4 LLM 和 MiniMax TTS，保留照片问答、实时字幕、插话。不要重新实现模型适配，不使用国际站托管预设、声网 AI Studio 或 pipeline ID。
+2. 按我的用途修改 examples/server/seoul-guide-prompt.js 中的角色和开场白；保留眼镜短句回复、用户可插话和单张照片能力边界。不要将所有用途固定为导游。
+3. 从 examples/server/.env.example 创建本机 .env.shengwang，保持 AGORA_AGENT_PROFILE=seoul-guide、AGORA_AREA=CN、AGORA_AGENTS_API_BASE_URL=https://api.sd-rtn.com、HOST=0.0.0.0、PORT=8787。用 CLI 安全写入本组声网项目的 App ID 和 App Certificate，不在聊天中输出凭证。
+4. 为本组生成 BACKEND_API_TOKEN。AGORA_WHIP_BASE_URL 使用现场声网同学提供并为项目开通的国内双向 WHIP origin；没有地址时明确告诉我，不能猜测。MINIMAX_LLM_API_KEY、MINIMAX_TTS_API_KEY 留在本机供我填写。保留已预置的模型、接口和中文音色，除非有明确的权限或兼容性错误。
+5. 复制 examples/agent/configuration.js 为 configuration.local.js，设置 provider=shengwang、name=我的应用名称、backendURL=http://<电脑局域网IPv4>:8787、authorization() 返回本组 Bearer 令牌。保留其余字段。眼镜配置内不写 App Certificate 或 MiniMax Key。
+6. 告诉我本机配置文件的位置，等我确认 Key 填好后，运行 npm run example:server:cn 并保持运行。用本组 Bearer 令牌依次 POST /voice/sessions（无请求体）、POST /voice/sessions/<id>/start、POST /voice/sessions/<id>/stop。无论启动是否成功都清理已创建的会话；报告失败步骤和错误码，不输出凭证。HTTP 成功不代表眼镜音频已验证。
+7. 运行 npm run check、npm run example:pack，给我 AIX 路径和 Studio 应填写的应用名称。沿用现有 .aix/agent-id 更新同一个应用，不随意重建身份。
+8. 指导我在 Rokid AIUI Studio 中国站上传并保存 AIX，在同账号的 Rokid AI App 更新眼镜资源包。真机依次验收中文对话、插话、实时字幕、拍照问答和退出清理。
+```
 
-Use any of these checks, in any order. Replace the object, person, or plans with something from the room. For the correction, keep both turns in the same call.
+## 第一轮体验
 
-- Face a poster and tap “Take photo”. Wait for “Photo received. Ask your question.” Then ask, “Which words on this poster tell me who made it?” Check the answer against what you can actually read.
-- Say, “I like handmade ceramics. How do I ask the maker in Korean whether I can try the pottery wheel?” Listen for a phrase you could say aloud and its English meaning.
-- Say, “Help me tell my friend in Korean that we’ll meet at the entrance at three.” While the guide is speaking, say “Actually, four. Same place.” Listen for four o’clock and the same entrance in the revised message.
+- 问一个与你定制用途有关的问题，听中文回复并看字幕。
+- 在回答中直接说“等一下，我换个问题”，确认能插话。
+- 拍一张清晰的物品或标识照片，看到“照片已收到，请提问”后追问。
+- 进入字幕回看、返回实时字幕、结束通话、双击退出。
+
+只改角色和开场白时，重启后端并开启新通话即可；改眼镜名称、UI、网络地址或后端令牌后，需要重新打包同步。模型或账号故障应先检查错误码和官方文档，不以删除拍照作为默认处理方法。

@@ -7,8 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('../examples/agent/', import.meta.url));
-const output = path.resolve(process.argv[2] || 'seoul-guide.aix');
-const stage = await mkdtemp(path.join(tmpdir(), 'seoul-guide-'));
+const output = path.resolve(process.argv[2] || 'shenzhen-guide.aix');
+const stage = await mkdtemp(path.join(tmpdir(), 'shenzhen-guide-'));
 try {
   // Each build uses a fresh staging directory but shares the project's AIX identity.
   const identityDirectory = path.join(app, '.aix');
