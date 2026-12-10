@@ -8,9 +8,12 @@ This fork configures Shengwang China with Fengming Chinese ASR, MiniMax-M4 visio
 
 ## Setup
 
-Use Node.js 22+, npm and Google Chrome. Clone this fork's Shenzhen version; the original Seoul commit `ef644f2c92392f9a8e3ff85df381781792eb5f57` does not include these changes.
+Use Node.js 22+, npm and Google Chrome. Clone this fork and use its default `main` branch. No commit ID is needed.
 
 ```sh
+git clone https://github.com/bluemotional/rokid-agora-seoul-guide.git
+cd rokid-agora-seoul-guide
+git switch -c my-agent
 npm ci
 cp examples/server/.env.example examples/server/.env.shengwang
 cp examples/agent/configuration.js examples/agent/configuration.local.js

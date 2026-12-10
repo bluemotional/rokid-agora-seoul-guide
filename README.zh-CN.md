@@ -8,7 +8,7 @@
 
 ## 与深圳站手册配合使用
 
-请从 **bluemotional 的本仓库**获取深圳版。手册旧下载段落中的 `shczhen/rokid-agora-seoul-guide` 和固定提交 `ef644f2c92392f9a8e3ff85df381781792eb5f57` 是首尔版；即使换成 fork 地址，再切到这个旧提交也不会取得这里的修改。
+请从 **bluemotional 的本仓库**获取深圳版，使用默认的 `main` 分支，不需要指定提交号。
 
 ```sh
 git clone https://github.com/bluemotional/rokid-agora-seoul-guide.git
@@ -19,7 +19,7 @@ cp examples/server/.env.example examples/server/.env.shengwang
 cp examples/agent/configuration.js examples/agent/configuration.local.js
 ```
 
-活动发布时应以组织者给出的、包含深圳版修改的分支或提交为准。不要回退到上述首尔版提交。
+上面的命令从 `main` 创建自己的 `my-agent` 工作分支，之后直接在该分支定制助手。
 
 为兼容手册，以下名称和步骤保留：
 
