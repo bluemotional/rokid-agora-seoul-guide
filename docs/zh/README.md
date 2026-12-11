@@ -2,8 +2,7 @@
 
 [English](../README.md) · [项目介绍](../../README.zh-CN.md)
 
-刚接触语音 Agent？先了解[什么是 Voice Agent](../../README.zh-CN.md#什么是-voice-agent)，
-再按入门指南操作。跑示例不需要先学习 WHIP 或 WebRTC。
+深圳站活动请直接使用[中文活动指南](../../README.zh-CN.md)和[编程助手提示词](../init-prompt.md)，按顺序完成个人 MiniMax 注册、体验额度领取和本机 LLM/TTS Key 配置。下方入门指南保留的是上游可选 pipeline 流程。
 
 | 指南                                    | 可以学到什么                                |
 | --------------------------------------- | ------------------------------------------- |

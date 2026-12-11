@@ -2,9 +2,7 @@
 
 [简体中文](zh/README.md) · [Project overview](../README.md)
 
-New to voice agents? Start with [what a Voice Agent is](../README.md#what-is-a-voice-agent),
-then follow the getting started guide. You do not need to understand WHIP or WebRTC
-to run the example.
+For the Shenzhen workshop, follow the [Chinese workshop guide](../README.zh-CN.md) and [coding assistant prompts](init-prompt.md). These explain personal MiniMax registration, trial credit and local LLM/TTS key configuration. The getting started guide below describes the optional upstream pipeline workflow.
 
 | Guide                                          | What you will learn                                                |
 | ---------------------------------------------- | ------------------------------------------------------------------ |

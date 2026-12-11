@@ -1,5 +1,7 @@
 # Your first voice conversation
 
+> Shenzhen workshop participants: follow the [current workshop guide](../README.zh-CN.md#2-在本机填写配置). Register your own MiniMax account, claim the new-user RMB 15 trial credit subject to account conditions, and enter your own LLM/TTS key only in the local env file. The upstream pipeline workflow below is optional and is not the workshop setup; the workshop does not require AI Studio or a pipeline ID.
+
 [简体中文](zh/getting-started.md) · [All docs](README.md)
 
 This guide runs the included AIUI Agent with the reference Node.js backend.

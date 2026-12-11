@@ -1,5 +1,7 @@
 # 完成第一次语音对话
 
+> 深圳站参与者请使用[当前活动配置流程](../../README.zh-CN.md#2-在本机填写配置)：自行注册 MiniMax，按账户条件领取新用户 15 元体验额度，将自己的 LLM/TTS Key 只填入本机配置。下文保留的是上游可选 pipeline 流程，不是本次活动步骤；活动不需要 AI Studio 或 pipeline ID。
+
 [English](../getting-started.md) · [全部文档](README.md)
 
 这份指南使用项目自带的 AIUI Agent 和 Node.js 参考后端，带你完成一次“说话 → AI 回答”的测试。

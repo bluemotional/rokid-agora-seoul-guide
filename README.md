@@ -19,7 +19,7 @@ cp examples/server/.env.example examples/server/.env.shengwang
 cp examples/agent/configuration.js examples/agent/configuration.local.js
 ```
 
-Fill the server env file with the CN project's App ID/Certificate, WHIP origin, MiniMax LLM/TTS keys and a random backend token. Set the glasses configuration's LAN backend URL and matching Bearer token. Keep vendor keys and the App Certificate on the server.
+Register your own MiniMax account, claim the new-user trial credit subject to the account requirements, and create an API key. Confirm access to both LLM and TTS. Fill `MINIMAX_LLM_API_KEY` and `MINIMAX_TTS_API_KEY` in `examples/server/.env.shengwang`; the same key can be used for both when it has both permissions. Only then start the backend. Also fill the CN project's App ID/Certificate, WHIP origin and a random backend token. Set the glasses configuration's LAN backend URL and matching Bearer token. Keep vendor keys and the App Certificate on the server.
 
 ```sh
 npm run example:server:cn
@@ -45,6 +45,6 @@ npm run check
 npm run example:prepare
 ```
 
-Local tests simulate cloud boundaries and do not prove CN service availability or physical glasses operation. Before the workshop, verify a real CN call, interruption, captions, photo Q&A and device sync with the issued credentials. Model capabilities follow the public documentation linked in the Chinese guide; account access and end-to-end latency still require live validation.
+Local tests simulate cloud boundaries and do not prove CN service availability or physical glasses operation. Before the workshop, verify a real CN call, interruption, captions, photo Q&A and device sync with your own account credentials. Model capabilities follow the public documentation linked in the Chinese guide; account access and end-to-end latency still require live validation.
 
 Based on [Chen's Seoul recipe](https://github.com/shczhen/rokid-agora-seoul-guide), [Lily's Rokid integration](https://github.com/qiuyanli1990/rokid-agora), and the [upstream AIUI SDK](https://github.com/yodaos-project/agora-aiui-sdk). The SDK API and pipeline references remain in `docs/`; the workshop entry point is `README.zh-CN.md`.

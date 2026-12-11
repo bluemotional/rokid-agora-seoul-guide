@@ -28,7 +28,7 @@ cp examples/agent/configuration.js examples/agent/configuration.local.js
 - `examples/server/.env.shengwang`、`examples/agent/configuration.local.js`。
 - `npm run example:server:cn` 和 `npm run example:pack`。
 
-手册中“将三个国际站托管模型换成凤鸣、LLM、TTS”的代码修改已在这个 fork 完成。使用本版时只需填配置，不必再让助手重写模型接入。照片功能保留。
+模型接入已在本仓库完成。使用本版时，先自行注册 MiniMax 并创建 API Key，再填写本机配置，无需重写模型接入。照片功能保留。
 
 ## 1. 会前准备
 
@@ -59,7 +59,15 @@ agora project doctor --feature convoai
 | `MINIMAX_TTS_API_KEY`                   | 本人 MiniMax 账号的语音 API Key；同一 Key 有两种权限时可填相同值    |
 | `BACKEND_API_TOKEN`                     | 用 `openssl rand -hex 24` 生成的本组令牌                            |
 
-每位参与者自行注册 [MiniMax 开放平台](https://platform.minimax.cn)，按平台要求领取新用户 **15 元体验额度**；领取条件、适用范围和有效期以账户页面为准。在控制台创建自己的 API Key，仅填写到本机 `examples/server/.env.shengwang` 的 `MINIMAX_LLM_API_KEY` 和 `MINIMAX_TTS_API_KEY`。同一 Key 具备两种权限时可填相同值。**活动不提供共享 Key，手册和仓库不保存真实 Key。**
+按以下顺序完成 MiniMax 配置：
+
+1. 自行注册并登录 [MiniMax 开放平台](https://platform.minimax.cn)。
+2. 按平台要求领取新用户 **15 元体验额度**，在账户页面确认到账、适用范围和有效期；领取条件以平台显示为准。
+3. 在控制台创建自己的 API Key，确认账号可调用本示例的 LLM 和 TTS。
+4. 仅在本机 `examples/server/.env.shengwang` 填写 `MINIMAX_LLM_API_KEY` 和 `MINIMAX_TTS_API_KEY`；同一 Key 具备两种权限时可填相同值。
+5. 保存文件后再启动后端。使用编程助手时，只告诉助手“已填好”，不要把 Key 发进聊天。
+
+**活动不提供共享 Key，手册和仓库不保存真实 Key。**
 
 模型参数已填好：LLM 为 `MiniMax-M3`，仅该型号发送 `thinking: { type: 'disabled' }` 关闭思考；其他型号不发送此参数。接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若自己的账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在自己的账号要求时填写。
 
