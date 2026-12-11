@@ -11,9 +11,9 @@ const area = process.env.AGORA_AREA || 'CN';
 const profile =
   process.env.AGORA_AGENT_PROFILE ||
   (process.env.AGORA_PIPELINE_ID ? 'pipeline' : 'shenzhen-guide');
-if (!['shenzhen-guide', 'seoul-guide', 'pipeline'].includes(profile))
-  throw new Error('Set AGORA_AGENT_PROFILE to shenzhen-guide (or legacy seoul-guide) or pipeline.');
-const seoulGuide = profile !== 'pipeline';
+if (!['shenzhen-guide', 'pipeline'].includes(profile))
+  throw new Error('Set AGORA_AGENT_PROFILE to shenzhen-guide or pipeline.');
+const shenzhenGuide = profile !== 'pipeline';
 const whipBaseURL =
   process.env.AGORA_WHIP_BASE_URL ||
   (area === 'CN' ? undefined : 'https://ap-webrtc-whip.ap.sd-rtn.com');
@@ -22,14 +22,14 @@ const createAgent = createAgoraAgentFactory({
   appId,
   certificate,
   pipelineId: process.env.AGORA_PIPELINE_ID,
-  seoulGuide,
+  shenzhenGuide,
   area,
-  enableRtm: seoulGuide,
+  enableRtm: shenzhenGuide,
   enableInterruption: true,
   asrLanguage: process.env.AGORA_ASR_LANGUAGE || undefined,
   log,
 });
-const captionBrowser = seoulGuide
+const captionBrowser = shenzhenGuide
   ? (await import('./caption-browser.js')).createCaptionBrowser({
       executablePath: process.env.CAPTION_CHROME_PATH,
     })

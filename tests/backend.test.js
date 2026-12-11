@@ -9,9 +9,9 @@ import { createSessionService, participantUids } from '../examples/server/sessio
 import { createVoiceHandler, bearerAuthorizer } from '../examples/server/http.js';
 import { createAgoraAgentFactory } from '../examples/server/agora.js';
 import {
-  seoulGuideGreeting,
-  seoulGuideInstructions,
-} from '../examples/server/seoul-guide-prompt.js';
+  shenzhenGuideGreeting,
+  shenzhenGuideInstructions,
+} from '../examples/server/shenzhen-guide-prompt.js';
 import { createWhipToken } from '../examples/server/token.js';
 import { createHttpVoiceBackend, createAgoraVoiceSession } from '../src/index.js';
 import { deferred, fakeRuntime, tick } from './helpers.js';
@@ -890,7 +890,7 @@ test('Chinese Shenzhen guide starts and stops from the glasses client without a 
   });
   const createAgent = createAgoraAgentFactory({
     ...credentials,
-    seoulGuide: true,
+    shenzhenGuide: true,
     area: 'CN',
     enableRtm: true,
     modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm-key', MINIMAX_TTS_API_KEY: 'test-tts-key' },
@@ -925,12 +925,12 @@ test('Chinese Shenzhen guide starts and stops from the glasses client without a 
   assert.deepEqual(join.properties.remote_rtc_uids, [endpoint.searchParams.get('stringuid')]);
   assert.deepEqual(join.properties.asr, { vendor: 'fengming', language: 'zh-CN' });
   const { system_messages, max_history, greeting_message } = join.properties.llm;
-  assert.ok(seoulGuideInstructions.trim());
-  assert.deepEqual(system_messages, [{ role: 'system', content: seoulGuideInstructions }]);
+  assert.ok(shenzhenGuideInstructions.trim());
+  assert.deepEqual(system_messages, [{ role: 'system', content: shenzhenGuideInstructions }]);
   assert.deepEqual(join.properties.llm.input_modalities, ['text', 'image']);
   assert.equal(max_history, 15);
-  assert.ok(seoulGuideGreeting.trim());
-  assert.equal(greeting_message, seoulGuideGreeting);
+  assert.ok(shenzhenGuideGreeting.trim());
+  assert.equal(greeting_message, shenzhenGuideGreeting);
   assert.equal(join.properties.tts.params.voice_setting.voice_id, 'female-shaonv');
   assert.equal(join.properties.interruption.enable, true);
   await voice.stop();
@@ -939,14 +939,14 @@ test('Chinese Shenzhen guide starts and stops from the glasses client without a 
 
 test('guide configuration rejects missing model credentials before any cloud request', () => {
   assert.throws(
-    () => createAgoraAgentFactory({ ...credentials, seoulGuide: true, modelEnv: {} }),
+    () => createAgoraAgentFactory({ ...credentials, shenzhenGuide: true, modelEnv: {} }),
     /MINIMAX_LLM_API_KEY/,
   );
   assert.throws(
     () =>
       createAgoraAgentFactory({
         ...credentials,
-        seoulGuide: true,
+        shenzhenGuide: true,
         modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm' },
       }),
     /MINIMAX_TTS_API_KEY/,
@@ -955,7 +955,7 @@ test('guide configuration rejects missing model credentials before any cloud req
     () =>
       createAgoraAgentFactory({
         ...credentials,
-        seoulGuide: true,
+        shenzhenGuide: true,
         modelEnv: {
           MINIMAX_LLM_API_KEY: 'test-llm',
           MINIMAX_TTS_API_KEY: 'test-tts',

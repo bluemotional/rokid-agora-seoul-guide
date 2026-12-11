@@ -244,7 +244,7 @@ test('guide request and error logs never expose MiniMax keys', async (t) => {
     appId: '1'.repeat(32),
     certificate: '2'.repeat(32),
     area: 'CN',
-    seoulGuide: true,
+    shenzhenGuide: true,
     modelEnv: { MINIMAX_LLM_API_KEY: 'test-llm-secret', MINIMAX_TTS_API_KEY: 'test-tts-secret' },
     log: createDiagnosticLogger((line) => lines.push(line)),
   });

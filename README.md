@@ -4,7 +4,7 @@ Talk to a Chinese-speaking Shenzhen guide through Rokid glasses. Follow a detail
 
 To build the guide with a coding agent, give it the [developer init prompt](docs/init-prompt.md).
 
-Choose your own app name and purpose. To customize what the wearer hears, edit the greeting and role in [seoul-guide-prompt.js](examples/server/seoul-guide-prompt.js). Restart the backend and start a new call to hear the change.
+Choose your own app name and purpose. To customize what the wearer hears, edit the greeting and role in [shenzhen-guide-prompt.js](examples/server/shenzhen-guide-prompt.js). Restart the backend and start a new call to hear the change.
 
 ## Start the backend
 
@@ -27,7 +27,7 @@ You need Node.js 22+, Google Chrome on the backend computer, and a Shengwang Chi
    agora project doctor
    ```
 
-3. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in `examples/server/.env.shengwang`. Generate a demo token with `openssl rand -hex 24` and set `BACKEND_API_TOKEN` to it. The `seoul-guide` profile selects Fengming Chinese ASR, MiniMax-M3 with thinking disabled, and MiniMax TTS in [guide-models.js](examples/server/guide-models.js). Register your own [MiniMax account](https://platform.minimax.cn), claim the new-user RMB 15 trial credit subject to the account conditions, and create your own API key. Fill `MINIMAX_LLM_API_KEY` and `MINIMAX_TTS_API_KEY` only in the local env file; the same key can be used when it has both permissions. It works without an AI Studio pipeline ID. Set `CAPTION_CHROME_PATH` if Chrome is installed in a custom location.
+3. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in `examples/server/.env.shengwang`. Generate a demo token with `openssl rand -hex 24` and set `BACKEND_API_TOKEN` to it. The `shenzhen-guide` profile selects Fengming Chinese ASR, MiniMax-M3 with thinking disabled, and MiniMax TTS in [guide-models.js](examples/server/guide-models.js). Register your own [MiniMax account](https://platform.minimax.cn), claim the new-user RMB 15 trial credit subject to the account conditions, and create your own API key. Fill `MINIMAX_LLM_API_KEY` and `MINIMAX_TTS_API_KEY` only in the local env file; the same key can be used when it has both permissions. It works without an AI Studio pipeline ID. Set `CAPTION_CHROME_PATH` if Chrome is installed in a custom location.
 4. In `examples/agent/configuration.local.js`, set `backendURL` to the backend’s reachable address, including port `8787`. Put the same demo token after `Bearer ` in `authorization()`. Keep the App Certificate on the backend. Treat a configured AIX as private because it contains the demo token.
 5. Run `npm run example:server:cn` and leave it running.
 

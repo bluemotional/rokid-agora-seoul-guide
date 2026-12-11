@@ -35,10 +35,10 @@ test('a complete caption starts with its first word, holds the finished page and
 
 test('live edits and history merge into one turn, while separate streams and turns remain readable', () => {
   const r = createCaptionReader();
-  r.ingest([caption('user:1', 'Meet me in Seoul')], 'history');
+  r.ingest([caption('user:1', 'Meet me in Shenzhen')], 'history');
   r.ingest([caption('user:1:2', 'Meet me', 'in-progress')], 'live');
   assert.equal(r.view().total, 1);
-  assert.deepEqual(r.move(-1, 0).lines, ['Meet me in Seoul']);
+  assert.deepEqual(r.move(-1, 0).lines, ['Meet me in Shenzhen']);
   r.ingest([caption('user:1:2', 'Meet me in Busan')], 'live');
   assert.deepEqual(r.view().lines, ['Meet me in Busan']);
   const snapshot = [

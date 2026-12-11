@@ -3,7 +3,7 @@ import agoraToken from 'agora-token';
 import { isAgoraUid } from '../../src/agora.js';
 import { historySnapshot } from '../../src/transcripts.js';
 import { errorInfo, redactDiagnostics } from './logging.js';
-import { seoulGuideGreeting, seoulGuideInstructions } from './seoul-guide-prompt.js';
+import { shenzhenGuideGreeting, shenzhenGuideInstructions } from './shenzhen-guide-prompt.js';
 import { guideModels } from './guide-models.js';
 
 const { ConvoAITokenBuilder } = agoraToken;
@@ -13,7 +13,7 @@ export function createAgoraAgentFactory({
   appId,
   certificate,
   pipelineId,
-  seoulGuide = false,
+  shenzhenGuide = false,
   modelEnv = process.env,
   area = 'AP',
   enableRtm = false,
@@ -21,10 +21,9 @@ export function createAgoraAgentFactory({
   asrLanguage,
   log = () => {},
 }) {
-  if ((!seoulGuide && !pipelineId) || !['AP', 'CN', 'US', 'EU'].includes(area))
+  if ((!shenzhenGuide && !pipelineId) || !['AP', 'CN', 'US', 'EU'].includes(area))
     throw new TypeError('Set AGORA_PIPELINE_ID and a valid AGORA_AREA.');
-  // The legacy option name remains compatible with the Shenzhen workshop handout.
-  const models = seoulGuide ? guideModels(modelEnv) : undefined;
+  const models = shenzhenGuide ? guideModels(modelEnv) : undefined;
   const secrets = [certificate, models?.llm.api_key, models?.tts.params.key].filter(Boolean);
   if (enableInterruption !== undefined && typeof enableInterruption !== 'boolean')
     throw new TypeError('enableInterruption must be a boolean.');
@@ -140,7 +139,7 @@ export function createAgoraAgentFactory({
               {
                 appid: appId,
                 name: `aiui-${sessionId}`,
-                ...(seoulGuide ? {} : { pipeline_id: pipelineId }),
+                ...(shenzhenGuide ? {} : { pipeline_id: pipelineId }),
                 properties: {
                   channel,
                   token: rtcToken,
@@ -159,7 +158,7 @@ export function createAgoraAgentFactory({
                       }
                     : {}),
                   ...(enableRtm ? { parameters: { data_channel: 'rtm' } } : {}),
-                  ...(seoulGuide
+                  ...(shenzhenGuide
                     ? {
                         asr: models.asr,
                         llm: {
@@ -167,11 +166,11 @@ export function createAgoraAgentFactory({
                           system_messages: [
                             {
                               role: 'system',
-                              content: seoulGuideInstructions,
+                              content: shenzhenGuideInstructions,
                             },
                           ],
                           max_history: 15,
-                          greeting_message: seoulGuideGreeting,
+                          greeting_message: shenzhenGuideGreeting,
                           failure_message: '抱歉，暂时没能回答，请再试一次。',
                           input_modalities: ['text', 'image'],
                           style: 'openai',
