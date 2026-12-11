@@ -25,12 +25,13 @@ export function guideModels(env = process.env) {
     throw new Error(
       'Set MINIMAX_LLM_URL to an HTTPS endpoint without credentials, query or fragment.',
     );
+  const model = env.MINIMAX_LLM_MODEL?.trim() || 'MiniMax-M3';
   return {
     asr: { vendor: 'fengming', language: 'zh-CN' },
     llm: {
       url,
       api_key: llmKey,
-      params: { model: env.MINIMAX_LLM_MODEL?.trim() || 'MiniMax-M4' },
+      params: { model, ...(model === 'MiniMax-M3' ? { thinking: { type: 'disabled' } } : {}) },
     },
     tts: {
       vendor: 'minimax',

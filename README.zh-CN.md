@@ -43,7 +43,7 @@ agora project use <项目名称>
 agora project doctor --feature convoai
 ```
 
-保持中国站登录。选用通用项目，确认已开通对话式 AI、Signaling（RTM）和双向 WHIP。**向声网同学取得该项目可用的国内双向 WHIP origin**；本仓库不猜测此地址。
+保持中国站登录。选用通用项目，确认已开通对话式 AI、Signaling（RTM）和双向 WHIP。本次活动使用 `https://ap-webrtc-whip.ap.sd-rtn.com`（AP 地址），需确认当前项目已开通使用权限。
 
 ## 2. 在本机填写配置
 
@@ -59,9 +59,11 @@ agora project doctor --feature convoai
 | `MINIMAX_TTS_API_KEY`                   | 活动提供或自备的 MiniMax 语音 API Key；同一 Key 有两种权限时可填相同值 |
 | `BACKEND_API_TOKEN`                     | 用 `openssl rand -hex 24` 生成的本组令牌                               |
 
-模型参数已填好：LLM 为 `MiniMax-M4`，接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若活动账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在发放账号要求时填写。
+MiniMax 临时 API Key：【活动现场领取，在本机填写】。**仅供本次活动两天内使用，请勿转发或用于其他项目。** 同一 Key 有 LLM 和 TTS 权限时可填入两项。活动结束后由发放方撤销；此说明不会自动使 Key 失效。
 
-密钥只填本机文件，不贴进聊天、不提交到 Git。模板会在缺少 MiniMax Key 时提前报出变量名，不会回退到国际站托管模型。缺少国内 WHIP 地址也会停止启动。
+模型参数已填好：LLM 为 `MiniMax-M3`，仅该型号发送 `thinking: { type: 'disabled' }` 关闭思考；其他型号不发送此参数。接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若活动账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在发放账号要求时填写。
+
+密钥只填本机文件，不贴进聊天、不提交到 Git。模板会在缺少 MiniMax Key 时提前报出变量名，不会回退到国际站托管模型。缺少活动 WHIP 地址也会停止启动。
 
 编辑 `examples/agent/configuration.local.js`：
 
@@ -137,14 +139,14 @@ npm run example:prepare
 | 现象                           | 检查                                                       |
 | ------------------------------ | ---------------------------------------------------------- |
 | 提示 `Set MINIMAX_…`           | 在 `.env.shengwang` 填好相应 Key，不要复制空模板后直接启动 |
-| 提示 `Set AGORA_WHIP_BASE_URL` | 填写项目已开通的国内双向 WHIP origin                       |
+| 提示 `Set AGORA_WHIP_BASE_URL` | 填写项目已开通的活动指定的双向 WHIP origin                 |
 | 云端启动失败                   | 检查 Key、模型权限和余额、项目服务开通情况；用错误码排查   |
 | 一直连接中                     | 检查局域网互访、电脑 IPv4、8787 端口、后端是否运行         |
 | 语音正常但没字幕               | 检查 Chrome、RTM 开通状态及实时字幕日志                    |
 | 拍照失败或不理解照片           | 检查相机权限、光线、RTM 图片传输和 LLM 图片输入权限        |
 | 仍显示旧名称或旧版本           | 重新上传 AIX、保存并更新眼镜资源包                         |
 
-上线活动前需使用真实凭证完成：创建→启动→停止会话、中文语音、插话、实时字幕、拍照问答和真机同步。国内 WHIP 地址及活动凭证不会随仓库提供。
+上线活动前需使用真实凭证完成：创建→启动→停止会话、中文语音、插话、实时字幕、拍照问答和真机同步。活动 WHIP 地址已预填，活动凭证需要在本机填写。
 
 ## 技术来源
 

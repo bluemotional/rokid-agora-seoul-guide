@@ -37,3 +37,16 @@ test('model setup rejects placeholder keys and URLs with embedded credentials', 
     assert.throws(() => guideModels({ ...keys, MINIMAX_LLM_URL: url }), /MINIMAX_LLM_URL/);
   }
 });
+
+test('thinking is disabled only for MiniMax-M3', () => {
+  assert.deepEqual(guideModels(keys).llm.params, {
+    model: 'MiniMax-M3',
+    thinking: { type: 'disabled' },
+  });
+  for (const model of ['MiniMax-M3', 'MiniMax-M4', 'MiniMax-M3.1-Flash']) {
+    const params = guideModels({ ...keys, MINIMAX_LLM_MODEL: model }).llm.params;
+    assert.equal(params.model, model);
+    if (model === 'MiniMax-M3') assert.deepEqual(params.thinking, { type: 'disabled' });
+    else assert.equal('thinking' in params, false);
+  }
+});

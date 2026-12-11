@@ -4,7 +4,7 @@ Build a Chinese-speaking assistant on Rokid glasses, with interruption, live cap
 
 **Start with the [Chinese workshop guide](README.zh-CN.md)** or give your coding assistant the [workshop prompts](docs/init-prompt.md).
 
-This fork configures Shengwang China with Fengming Chinese ASR, MiniMax-M4 vision-capable LLM and MiniMax speech-2.8-turbo TTS. Supply your own server-side vendor keys and a duplex WHIP origin enabled for your project. No Shengwang AI Studio pipeline is required. Rokid AIUI Studio China is still used to upload the glasses application.
+This fork configures Shengwang China with Fengming Chinese ASR, MiniMax-M3 vision-capable LLM and MiniMax speech-2.8-turbo TTS. MiniMax-M3 uses thinking disabled; other models omit that parameter. Supply server-side vendor keys, for use only during the two workshop days. The workshop WHIP origin is https://ap-webrtc-whip.ap.sd-rtn.com (AP); project access must be enabled. No Shengwang AI Studio pipeline is required. Rokid AIUI Studio China is still used to upload the glasses application.
 
 ## Setup
 

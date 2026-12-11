@@ -912,7 +912,7 @@ test('Chinese Shenzhen guide starts and stops from the glasses client without a 
   assert.equal(join.preset, undefined);
   assert.equal(join.properties.llm.url, 'https://api.minimax.cn/v1/chat/completions');
   assert.equal(join.properties.llm.api_key, 'test-llm-key');
-  assert.equal(join.properties.llm.params.model, 'MiniMax-M4');
+  assert.equal(join.properties.llm.params.model, 'MiniMax-M3');
   assert.equal(join.properties.tts.params.key, 'test-tts-key');
   assert.equal(join.properties.tts.params.model, 'speech-2.8-turbo');
   assert.equal(join.properties.advanced_features.enable_rtm, true);

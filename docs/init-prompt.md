@@ -24,10 +24,10 @@
 开场白：【自己填写，或请助手生成】
 对话语言：中文。
 
-1. 阅读 README.zh-CN.md。沿用仓库已实现的凤鸣中文 ASR、MiniMax-M4 LLM 和 MiniMax TTS，保留照片问答、实时字幕、插话。不要重新实现模型适配，不使用国际站托管预设、声网 AI Studio 或 pipeline ID。
+1. 阅读 README.zh-CN.md。沿用仓库已实现的凤鸣中文 ASR、MiniMax-M3 LLM 和 MiniMax TTS，保留照片问答、实时字幕、插话。不要重新实现模型适配，不使用国际站托管预设、声网 AI Studio 或 pipeline ID。
 2. 按我的用途修改 examples/server/seoul-guide-prompt.js 中的角色和开场白；保留眼镜短句回复、用户可插话和单张照片能力边界。不要将所有用途固定为导游。
 3. 从 examples/server/.env.example 创建本机 .env.shengwang，保持 AGORA_AGENT_PROFILE=seoul-guide、AGORA_AREA=CN、AGORA_AGENTS_API_BASE_URL=https://api.sd-rtn.com、HOST=0.0.0.0、PORT=8787。用 CLI 安全写入本组声网项目的 App ID 和 App Certificate，不在聊天中输出凭证。
-4. 为本组生成 BACKEND_API_TOKEN。AGORA_WHIP_BASE_URL 使用现场声网同学提供并为项目开通的国内双向 WHIP origin；没有地址时明确告诉我，不能猜测。MINIMAX_LLM_API_KEY、MINIMAX_TTS_API_KEY 留在本机供我填写。保留已预置的模型、接口和中文音色，除非有明确的权限或兼容性错误。
+4. 为本组生成 BACKEND_API_TOKEN。AGORA_WHIP_BASE_URL 使用本次活动指定的 https://ap-webrtc-whip.ap.sd-rtn.com（AP 地址），确认项目已开通权限。MINIMAX_LLM_API_KEY、MINIMAX_TTS_API_KEY 留在本机供我填写。保留已预置的模型、接口和中文音色，除非有明确的权限或兼容性错误。
 5. 复制 examples/agent/configuration.js 为 configuration.local.js，自动获取电脑局域网 IPv4，设置 provider=shengwang、name=我的应用名称、backendURL=http://<电脑局域网IPv4>:8787、authorization() 返回本组 Bearer 令牌。保留其余字段。眼镜配置内不写 App Certificate 或 MiniMax Key。
 6. 告诉我本机配置文件的位置，等我确认 Key 填好后，运行 npm run example:server:cn 并保持运行。用本组 Bearer 令牌依次 POST /voice/sessions（无请求体）、POST /voice/sessions/<id>/start、POST /voice/sessions/<id>/stop。无论启动是否成功都清理已创建的会话；报告失败步骤和错误码，不输出凭证。HTTP 成功不代表眼镜音频已验证。
 7. 运行 npm run check、npm run example:pack，默认生成 shenzhen-guide.aix，给我文件路径和 Rokid Studio 应填写的应用名称。沿用现有 .aix/agent-id 更新同一个应用，不随意重建身份。
