@@ -49,19 +49,19 @@ agora project doctor --feature convoai
 
 编辑 `examples/server/.env.shengwang`：
 
-| 配置项                                  | 如何填写                                                               |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| `AGORA_APP_ID`、`AGORA_APP_CERTIFICATE` | 当前声网中国站项目的凭证；可让编程助手通过 CLI 安全写入本机文件        |
-| `AGORA_AREA`                            | 保持 `CN`                                                              |
-| `AGORA_AGENTS_API_BASE_URL`             | 保持 `https://api.sd-rtn.com`；仅填 origin，SDK 会追加国内 API 路径    |
-| `AGORA_WHIP_BASE_URL`                   | 声网提供且为项目开通的双向 WHIP origin，不能用控制面 API 地址替代      |
-| `MINIMAX_LLM_API_KEY`                   | 活动提供或自备的、可调用默认视觉模型的 MiniMax API Key                 |
-| `MINIMAX_TTS_API_KEY`                   | 活动提供或自备的 MiniMax 语音 API Key；同一 Key 有两种权限时可填相同值 |
-| `BACKEND_API_TOKEN`                     | 用 `openssl rand -hex 24` 生成的本组令牌                               |
+| 配置项                                  | 如何填写                                                            |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `AGORA_APP_ID`、`AGORA_APP_CERTIFICATE` | 当前声网中国站项目的凭证；可让编程助手通过 CLI 安全写入本机文件     |
+| `AGORA_AREA`                            | 保持 `CN`                                                           |
+| `AGORA_AGENTS_API_BASE_URL`             | 保持 `https://api.sd-rtn.com`；仅填 origin，SDK 会追加国内 API 路径 |
+| `AGORA_WHIP_BASE_URL`                   | 声网提供且为项目开通的双向 WHIP origin，不能用控制面 API 地址替代   |
+| `MINIMAX_LLM_API_KEY`                   | 本人注册 MiniMax 后创建的、可调用默认视觉模型的 API Key             |
+| `MINIMAX_TTS_API_KEY`                   | 本人 MiniMax 账号的语音 API Key；同一 Key 有两种权限时可填相同值    |
+| `BACKEND_API_TOKEN`                     | 用 `openssl rand -hex 24` 生成的本组令牌                            |
 
-MiniMax 临时 API Key：【活动现场领取，在本机填写】。**仅供本次活动两天内使用，请勿转发或用于其他项目。** 同一 Key 有 LLM 和 TTS 权限时可填入两项。活动结束后由发放方撤销；此说明不会自动使 Key 失效。
+每位参与者自行注册 [MiniMax 开放平台](https://platform.minimax.cn)，按平台要求领取新用户 **15 元体验额度**；领取条件、适用范围和有效期以账户页面为准。在控制台创建自己的 API Key，仅填写到本机 `examples/server/.env.shengwang` 的 `MINIMAX_LLM_API_KEY` 和 `MINIMAX_TTS_API_KEY`。同一 Key 具备两种权限时可填相同值。**活动不提供共享 Key，手册和仓库不保存真实 Key。**
 
-模型参数已填好：LLM 为 `MiniMax-M3`，仅该型号发送 `thinking: { type: 'disabled' }` 关闭思考；其他型号不发送此参数。接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若活动账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在发放账号要求时填写。
+模型参数已填好：LLM 为 `MiniMax-M3`，仅该型号发送 `thinking: { type: 'disabled' }` 关闭思考；其他型号不发送此参数。接口 `https://api.minimax.cn/v1/chat/completions`；TTS 为 `speech-2.8-turbo`、音色 `female-shaonv`。参与者不必先做模型选型。若自己的账号使用其他型号，可通过 `MINIMAX_LLM_MODEL`、`MINIMAX_LLM_URL`、`MINIMAX_TTS_MODEL`、`MINIMAX_TTS_VOICE_ID` 调整；保留拍照时必须选择支持图片输入、兼容 OpenAI Chat Completions 的 LLM。`MINIMAX_GROUP_ID` 仅在自己的账号要求时填写。
 
 密钥只填本机文件，不贴进聊天、不提交到 Git。模板会在缺少 MiniMax Key 时提前报出变量名，不会回退到国际站托管模型。缺少活动 WHIP 地址也会停止启动。
 
