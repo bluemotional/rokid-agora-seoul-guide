@@ -1,50 +1,47 @@
-# Rokid × Shengwang — Shenzhen Chinese Assistant
+# Rokid × 声网 Shenzhen Guide
 
-Build a Chinese-speaking assistant on Rokid glasses, with interruption, live captions and photo questions. **Shenzhen Guide is the default example, not a fixed use case.** Workshop participants choose their own app name, purpose and greeting.
+Talk to a Chinese-speaking Shenzhen guide through Rokid glasses. Follow a detail that catches your eye, ask a practical question, or have the guide help you explain something in Chinese. Share a photo when you want to ask about something in front of you. The glasses use Rokid’s native WHIP session for audio. The backend sends photos and receives live captions through Agora Signaling.
 
-**Start with the [Chinese workshop guide](README.zh-CN.md)** or give your coding assistant the [workshop prompts](docs/init-prompt.md).
+To build the guide with a coding agent, give it the [developer init prompt](docs/init-prompt.md).
 
-This fork configures Shengwang China with Fengming Chinese ASR, MiniMax-M3 vision-capable LLM and MiniMax speech-2.8-turbo TTS. MiniMax-M3 uses thinking disabled; other models omit that parameter. Each participant registers their own [MiniMax account](https://platform.minimax.cn) and creates their own API key for LLM and TTS. Claim the new-user RMB 15 trial credit according to the platform requirements; eligibility, coverage and expiry are subject to the account page. No shared workshop key is provided. Store the key only in the local server env file, never in Git or shared documents. The workshop WHIP origin is https://ap-webrtc-whip.ap.sd-rtn.com (AP); project access must be enabled. No Shengwang AI Studio pipeline is required. Rokid AIUI Studio China is still used to upload the glasses application.
+Choose your own app name and purpose. To customize what the wearer hears, edit the greeting and role in [seoul-guide-prompt.js](examples/server/seoul-guide-prompt.js). Restart the backend and start a new call to hear the change.
 
-## Setup
+## Start the backend
 
-Use Node.js 22+, npm and Google Chrome. Clone this fork and use its default `main` branch. No commit ID is needed.
+You need Node.js 22+, Google Chrome on the backend computer, and a Shengwang China project with Conversational AI, Signaling and duplex WHIP enabled. The glasses must be able to reach the backend.
 
-```sh
-git clone https://github.com/bluemotional/rokid-agora-seoul-guide.git
-cd rokid-agora-seoul-guide
-git switch -c my-agent
-npm ci
-cp examples/server/.env.example examples/server/.env.shengwang
-cp examples/agent/configuration.js examples/agent/configuration.local.js
-```
+1. Install dependencies and create local configuration files.
 
-Register your own MiniMax account, claim the new-user trial credit subject to the account requirements, and create an API key. Confirm access to both LLM and TTS. Fill `MINIMAX_LLM_API_KEY` and `MINIMAX_TTS_API_KEY` in `examples/server/.env.shengwang`; the same key can be used for both when it has both permissions. Only then start the backend. Also fill the CN project's App ID/Certificate, WHIP origin and a random backend token. Set the glasses configuration's LAN backend URL and matching Bearer token. Keep vendor keys and the App Certificate on the server.
+   ```sh
+   npm ci
+   cp examples/server/.env.example examples/server/.env.shengwang
+   cp examples/agent/configuration.js examples/agent/configuration.local.js
+   ```
 
-```sh
-npm run example:server:cn
-# In another terminal:
-npm run example:pack
-```
+2. Select the project with the [Agora Skills and CLI](https://github.com/AgoraIO/skills).
 
-The output is `shenzhen-guide.aix`. Follow the Chinese guide to upload it to [Rokid AIUI Studio China](https://aiui.rokid.com/) and sync through the Rokid AI App. Configured AIX packages contain the group's backend token and should remain private.
+   ```sh
+   agora login --region cn
+   agora project list
+   agora project use <project-name>
+   agora project doctor
+   ```
 
-## Customize
+3. Set `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` in `examples/server/.env.shengwang`. Generate a demo token with `openssl rand -hex 24` and set `BACKEND_API_TOKEN` to it. The `seoul-guide` profile selects Fengming Chinese ASR, MiniMax-M3 with thinking disabled, and MiniMax TTS in [guide-models.js](examples/server/guide-models.js). Register your own [MiniMax account](https://platform.minimax.cn), claim the new-user RMB 15 trial credit subject to the account conditions, and create your own API key. Fill `MINIMAX_LLM_API_KEY` and `MINIMAX_TTS_API_KEY` only in the local env file; the same key can be used when it has both permissions. It works without an AI Studio pipeline ID. Set `CAPTION_CHROME_PATH` if Chrome is installed in a custom location.
+4. In `examples/agent/configuration.local.js`, set `backendURL` to the backend’s reachable address, including port `8787`. Put the same demo token after `Bearer ` in `authorization()`. Keep the App Certificate on the backend. Treat a configured AIX as private because it contains the demo token.
+5. Run `npm run example:server:cn` and leave it running.
 
-- Edit the Chinese role and greeting in `examples/server/seoul-guide-prompt.js`.
-- Set `name` in `examples/agent/configuration.local.js` to match the name in Rokid Studio.
-- Keep `provider: 'shengwang'` for the fully Chinese UI.
-- Restart the backend and start a new call after prompt/model changes; rebuild and sync after glasses configuration/UI changes.
+## Sync and try it
 
-The historical prompt filename and `AGORA_AGENT_PROFILE=seoul-guide` are intentionally retained so the workshop handout continues to work. Both `seoul-guide` and `shenzhen-guide` select this Chinese BYOK template. The optional upstream `pipeline` profile remains available for advanced integrations.
+1. Run `npm run example:pack`. The script prepares the glasses SDK and builds `shenzhen-guide.aix` with Rokid’s AIX CLI. To choose an output path, run `npm run example:pack -- /path/to/shenzhen-guide.aix`.
+   Keep `examples/agent/.aix/agent-id` for updates to the same app. When updating a previously installed build from a fresh checkout, copy its `agent_id` from `META-INF/aix/manifest.json` in the previous AIX into that file before packing.
+2. Open [Rokid AIUI Studio China](https://aiui.rokid.com/). Upload the AIX to your agent and build the test version. Sign in to the Rokid AI App with the same China account and sync the agent to your paired glasses.
+3. Open 深圳导游 and activate **开始聊天**. Allow microphone access and wait for the greeting. The label beside Shenzhen tower shows when the guide is listening or speaking.
+   Ask a question in Chinese. Captions follow the conversation automatically. To review them, swipe until the `>` cursor points to **字幕**, then tap. Swipe to turn pages. Tap once anywhere in the reader to return to the latest words and follow new replies.
+4. During the call, face a sign or menu. With the cursor on **拍照**, tap the temple touchpad once. Keep the subject in view while the glasses show **正在拍照…**. Allow camera access if prompted.
+5. When **照片已收到，请提问** appears, ask about the subject. If **照片太暗，请重拍** appears, face a well-lit subject and tap again.
+6. Double-tap the temple touchpad to exit 深圳导游. To finish the call and keep reading its captions, swipe to **结束** and tap once.
 
-## Validation
+The glasses template uses Rokid's native camera context. To run the earlier Web ImageCapture flow, select `cameraCapture: 'image-capture'` in the local glasses configuration and rebuild. To compare that flow before and during audio, also set `photoFirstTrial: true` before rebuilding.
 
-```sh
-npm run check
-npm run example:prepare
-```
-
-Local tests simulate cloud boundaries and do not prove CN service availability or physical glasses operation. Before the workshop, verify a real CN call, interruption, captions, photo Q&A and device sync with your own account credentials. Model capabilities follow the public documentation linked in the Chinese guide; account access and end-to-end latency still require live validation.
-
-Based on [Chen's Seoul recipe](https://github.com/shczhen/rokid-agora-seoul-guide), [Lily's Rokid integration](https://github.com/qiuyanli1990/rokid-agora), and the [upstream AIUI SDK](https://github.com/yodaos-project/agora-aiui-sdk). The SDK API and pipeline references remain in `docs/`; the workshop entry point is `README.zh-CN.md`.
+Run `npm run check` to validate the source. The glasses app is based on [Lily’s Rokid integration](https://github.com/qiuyanli1990/rokid-agora) and uses the [Rokid AIUI skill](https://github.com/yodaos-project/AIUI/tree/main/skills/aiui-dev).
